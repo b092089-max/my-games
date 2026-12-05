@@ -1,0 +1,2013 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LOGIC QUEST | 推理ゲーム</title><style>
+:root{font-family:system-ui,-apple-system,'Noto Sans JP',sans-serif;color-scheme:dark;background:#0b1220;color:#edf2ff}*{box-sizing:border-box}body{margin:0}button,input,textarea,select{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:11px 15px;font-weight:700;background:#30445f;color:white}button:hover:not(:disabled){filter:brightness(1.15)}button:disabled{opacity:.35;cursor:not-allowed}.primary{background:#3978ea}.green{background:#147b65}.red{background:#a93c4c}.orange{background:#9a6b24}.outline{background:transparent;border:1px solid #526480}.wrap{max-width:1180px;margin:auto;padding:18px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{font-weight:900;letter-spacing:.09em;font-size:23px}.muted{color:#a5b5cf;font-size:13px}.panel{border:1px solid #31425e;border-radius:16px;padding:18px;background:#152239;margin:14px 0}.hero{background:linear-gradient(120deg,#1c3154,#1b2844)}h1,h2,h3{margin:0 0 12px}h1{font-size:25px}h2{font-size:19px}h3{font-size:16px}.flex{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:12px}.two{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}@media(max-width:800px){.two{grid-template-columns:1fr}}input,textarea,select{border-radius:10px;border:1px solid #526480;background:#0b1628;color:#f2f5ff;padding:11px;width:100%;margin:3px 0 10px}textarea{min-height:80px;resize:vertical}.pill{display:inline-block;font-size:12px;border-radius:99px;background:#293e60;padding:5px 10px}.good{color:#6be3b7}.bad{color:#ffa3aa}.bright{font-size:23px;font-weight:900}.item{padding:12px;border-radius:12px;border:1px solid #344862;background:#102037;margin:9px 0}.answer{border:2px solid #3b83e7}.bar{height:8px;background:#31435d;border-radius:12px;overflow:hidden}.bar span{display:block;height:100%;background:#50bdff}.hidden{display:none!important}.small{font-size:12px}.right{margin-left:auto}.buttons{display:flex;gap:8px;flex-wrap:wrap}.buttons button{flex:1;min-width:72px}.switch{background:#2d3c55}.status{border-radius:12px;padding:14px;background:#213b55}.code{font-family:ui-monospace,monospace;font-size:20px;letter-spacing:2px}.sectionline{border-top:1px solid #31415e;margin:14px 0}.warn{color:#f1c77b}details summary{cursor:pointer;font-weight:bold}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #35455d;padding:9px;text-align:left;font-size:13px}.bigbutton{min-height:52px}.highlight{border-color:#4596ed}.tag{font-size:11px;background:#38495f;border-radius:8px;padding:4px 7px}.step{display:flex;gap:7px;flex-wrap:wrap}.step>*{flex:1}.btnlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+
+/* ホスト向け: 質問担当者をひと目で確認できる表示 */
+.host-turn-panel{border:2px solid #67a8f8;background:linear-gradient(120deg,#193d65,#182e4b);padding:15px 18px}
+.host-turn-title{font-weight:800;font-size:15px;margin-bottom:9px}
+.host-turn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:9px}
+.host-turn-person{background:#0c2038;border:1px solid #3b648f;border-radius:11px;padding:10px 12px;min-width:0}
+.host-turn-person strong{display:block;font-size:20px;overflow-wrap:anywhere;margin:4px 0}
+.host-turn-person .muted{font-size:12px}
+.player-time{display:inline-block;white-space:nowrap;font-size:14px;font-weight:800;color:#ffe49c;background:#293e60;border-radius:9px;padding:5px 9px}
+.host-turn-time{display:inline-block;color:#ffe49c;font-weight:800;font-size:16px}
+@media(max-width:600px){.host-turn-person strong{font-size:17px}}
+/* プレイヤー向け: 履歴をスクロールしても入力欄は画面下に固定 */
+body.player-layout .wrap{padding-bottom:calc(var(--composer-height, 130px) + 12px)}
+.player-composer{position:fixed;bottom:var(--keyboard-inset,0px);left:0;right:0;z-index:100;background:rgba(13,24,43,.98);border-top:1px solid #486385;box-shadow:0 -12px 40px rgba(0,0,0,.45);padding:7px max(12px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.player-composer-inner{max-width:980px;margin:0 auto}
+.player-composer .composer-label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 6px}
+.player-composer textarea{display:block;min-height:42px;height:46px;max-height:90px;resize:vertical;margin:0 0 6px;background:#0b1628}
+.player-composer .composer-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.player-composer .composer-actions button{min-height:42px;padding:7px 5px}
+
+@media(max-width:600px){.wrap{padding:12px}.player-composer{padding:6px 10px calc(6px + env(safe-area-inset-bottom))}.player-composer textarea{height:42px;min-height:40px;max-height:65px}.player-composer .composer-actions button{font-size:13px;min-height:43px}.brand{font-size:19px}}
+/* 送信完了の通知: 再描画される入力欄とは独立して表示 */
+.send-toast{position:fixed;left:50%;bottom:calc(var(--composer-height,185px) + var(--keyboard-inset,0px) + 18px);transform:translateX(-50%);z-index:300;max-width:calc(100vw - 30px);min-width:170px;background:#145c4d;color:#fff;border:1px solid #77dbc3;border-radius:14px;box-shadow:0 8px 25px #0009;padding:13px 18px;text-align:center;font-weight:700;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s ease}
+.send-toast.visible{opacity:1;visibility:visible}
+.player-layout main .panel{margin-top:6px;padding:12px}
+.player-layout main .item{padding:9px 11px;margin:6px 0}
+.player-layout main h2{margin-bottom:8px}
+.correct-indicator{display:inline-flex;align-items:center;gap:6px;background:#145c4d;border:1px solid #6be3b7;color:#e9fff5;padding:7px 11px;border-radius:10px;font-weight:800;font-size:14px}
+.correct-popover{position:fixed;inset:0;background:rgba(1,8,20,.75);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px}
+.correct-popover-card{background:#173349;border:2px solid #6be3b7;border-radius:20px;padding:28px 22px;max-width:480px;width:100%;box-shadow:0 15px 50px #000b;text-align:center}
+.correct-popover-card h2{font-size:30px;color:#6be3b7;margin:4px 0 18px}
+.correct-popover-card p{font-size:17px;line-height:1.7;margin:0 0 22px}
+.correct-popover-card button{width:100%;max-width:270px;background:#147b65}
+
+/* 参加者画面: 履歴80%、得点と自分の情報20% */
+.player-layout .two{grid-template-columns:minmax(0,4fr) minmax(0,1fr);gap:10px;align-items:start}
+.player-layout .two>main,.player-layout .two>aside{min-width:0}
+.player-layout .two>aside .panel{padding:10px;margin:6px 0}
+.player-layout .two>aside p{overflow-wrap:anywhere;font-size:12px;line-height:1.5}
+.player-layout .two>aside h2{font-size:14px}
+.player-layout .two>aside summary{font-size:12px;overflow-wrap:anywhere}
+.player-layout .two>aside table{display:block;overflow-x:auto}
+@media(max-width:800px){.player-layout .two{grid-template-columns:minmax(0,4fr) minmax(0,1fr)}}
+@media(max-width:600px){
+ .player-layout .two{gap:5px}
+ .player-layout .two>main .panel{padding:8px}
+ .player-layout .two>aside .panel{padding:6px}
+ .player-layout .two>aside h2{font-size:12px}
+ .player-layout .two>aside p{font-size:10px;margin:7px 0}
+ .player-layout .two>aside summary{font-size:10px}
+ .player-layout .two>main h2{font-size:15px}
+ .player-layout .two>main .item{padding:8px}
+}
+
+/* 参加者情報はヘッダーボタンから開くダイアログに集約 */
+body.player-layout .two{display:block;}
+body.player-layout .two>main{width:100%;}
+.player-info-modal{position:fixed;inset:0;z-index:480;background:rgba(1,8,20,.78);display:flex;align-items:center;justify-content:center;padding:14px;}
+.player-info-card{width:min(690px,100%);max-height:min(85dvh,840px);background:#152239;border:1px solid #526b8b;border-radius:18px;box-shadow:0 18px 60px #000a;display:flex;flex-direction:column;overflow:hidden;}
+.player-info-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid #31425e;}
+.player-info-heading h2{margin:0}
+.player-info-content{padding:0 18px 18px;overflow-y:auto;overscroll-behavior:contain;}
+.player-info-content .panel{margin:12px 0;padding:12px;}
+.player-info-content .panel p{overflow-wrap:anywhere;line-height:1.6;}
+.player-info-content table{display:table;width:100%;}
+.player-info-content .scoreboard-scroll{overflow-x:auto;}
+.player-info-content .resume-code{overflow-wrap:anywhere;user-select:all;}
+.player-info-button{border:1px solid #526480;background:#273c5d;}
+@media(max-width:600px){.player-info-content{padding:0 12px 14px}.player-info-heading{padding:12px}.player-info-content th,.player-info-content td{padding:7px 4px;font-size:12px}.player-info-card{max-height:88dvh}}
+/* ホスト：質問判定と正解判定を独立した列に分け、予想追加による誤操作を防止 */
+.review-blocked-note{background:#49341b;color:#ffe3a1;border:1px solid #a87936;padding:10px 12px;border-radius:9px;font-weight:700}
+.host-review-grid button:disabled{opacity:.4;cursor:not-allowed}
+.host-review-layout.two{grid-template-columns:minmax(0,1fr)}
+.host-review-layout>main.host-review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;min-width:0}
+.host-review-grid>.panel{min-width:0;margin:0;}
+/* 質問を左、正解予想を右に固定。新しい予想が来ても左列は動かない */
+.host-review-grid>.panel:nth-child(2){grid-column:1;grid-row:1;border:2px solid #67a8f8}
+.host-review-grid>.panel:nth-child(1){grid-column:2;grid-row:1;border:2px solid #48b59d}
+.host-review-grid>.panel .item{overflow-wrap:anywhere}
+.host-review-grid>.panel .buttons button,.host-review-grid>.panel .btnlist button{min-height:43px}
+.host-review-layout>aside{min-width:0}
+@media(max-width:720px){
+ .host-review-layout>main.host-review-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+ .host-review-grid>.panel:nth-child(2){grid-column:1;grid-row:1}
+ .host-review-grid>.panel:nth-child(1){grid-column:1;grid-row:2}
+}
+
+/* v0.1.4: 得点一覧と自分の情報を別々に表示 */
+.top .flex{gap:7px}
+.player-info-button{white-space:nowrap}
+.score-dialog .player-info-card{width:min(820px,100%);max-height:min(92dvh,900px)}
+.score-dialog .player-info-content{display:flex;flex-direction:column;min-height:0;flex:1;overflow:hidden;padding:0 16px 16px}
+.score-dialog-head{flex-shrink:0;padding:13px 2px 8px}
+.score-dialog-head .muted{margin:8px 0 0}
+.my-score-summary{border-radius:12px;background:linear-gradient(115deg,#203d68,#205a63);border:1px solid #69a5e9;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:700}
+.my-score-summary strong{font-size:34px;line-height:1.1;color:#fff}
+.my-score-summary small{font-size:15px;margin-left:5px;color:#d7eaff}
+.score-list-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:auto;overscroll-behavior:contain;border:1px solid #354d68;border-radius:12px}
+.score-dialog .score-large-table{width:100%;border-collapse:separate;border-spacing:0;min-width:310px}
+.score-large-table thead th{position:sticky;top:0;z-index:2;background:#243957;color:#e3f0ff;font-size:14px;padding:12px 10px}
+.score-large-table td{padding:13px 10px;font-size:17px;border-bottom:1px solid #35465d}
+.score-large-table .score-rank{font-size:27px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
+.score-large-table .score-rank small,.score-large-table .score-points small{font-size:13px;margin-left:2px}
+.score-large-table .score-name{font-weight:800;overflow-wrap:anywhere}
+.score-large-table .score-points{font-size:23px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
+.score-large-table tbody tr:nth-child(even):not(.my-score-row){background:#192b42}
+.score-large-table .my-score-row,.score-large-table .my-score-row:nth-child(even){background:#1d655c;color:#fff}
+.score-large-table .my-score-row td{border-top:2px solid #80ecd0;border-bottom:2px solid #80ecd0}
+.my-score-tag{display:inline-block;margin-left:8px;font-size:11px;font-weight:800;color:#092f25;background:#91f8cf;border-radius:7px;padding:3px 7px;vertical-align:middle}
+@media(max-width:600px){.score-dialog .player-info-card{max-height:92dvh}.score-dialog .player-info-content{padding:0 9px 10px}.score-large-table td{padding:11px 6px;font-size:15px}.score-large-table .score-rank{font-size:23px}.score-large-table .score-points{font-size:19px}.score-large-table thead th{font-size:12px;padding:10px 6px}.my-score-summary{padding:10px}.my-score-summary strong{font-size:28px}}
+
+/* v0.1.3: 復帰コード欄は復帰操作後だけ表示する */
+.restore-entry[hidden]{display:none!important}
+.entry-section h2,.restore-entry h2{font-size:18px;margin-bottom:10px}
+.restore-entry{padding:16px 0 0;max-width:560px}
+.entry-section{max-width:560px}
+.restore-entry button,.entry-section button,#showResumeButton{width:100%;max-width:560px}
+
+/* LOGIC QUEST v0.1.4 — Mystery / noir gold entrance */
+body.home-layout{min-height:100dvh;background:radial-gradient(ellipse at 50% 12%,rgba(155,117,57,.13),transparent 38%),radial-gradient(ellipse at 10% 90%,rgba(98,69,41,.13),transparent 42%),#08090c;color:#f7f0e4}
+body.home-layout:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.23;background-image:linear-gradient(90deg,transparent 49.8%,rgba(214,177,105,.04) 50%,transparent 50.2%),linear-gradient(0deg,transparent 49.8%,rgba(214,177,105,.04) 50%,transparent 50.2%);background-size:65px 65px}
+body.home-layout>.wrap{max-width:1250px;position:relative;padding:20px clamp(14px,3vw,35px) 64px}
+body.home-layout .top{padding:7px 2px 18px;border-bottom:1px solid rgba(207,169,100,.18)}
+body.home-layout .top .brand{font-family:Georgia,'Times New Roman',serif;color:#e8d4ac;font-size:20px;letter-spacing:.13em;cursor:pointer;user-select:none}
+body.home-layout .top .muted{color:#978b7c}
+body.home-layout .top .flex>.outline{display:none}
+body.home-layout #conn{border:1px solid rgba(189,154,95,.26);background:rgba(42,39,33,.6);color:#b8aa94;font-weight:600}
+body.home-layout #gameVersion{color:#bba477!important;border-color:#756344!important}
+.entry-stage{width:min(1060px,100%);margin:clamp(25px,5vh,60px) auto 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);border:1px solid rgba(205,169,109,.27);border-radius:24px;overflow:hidden;background:linear-gradient(155deg,#19191c,#111216);box-shadow:0 30px 100px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.03)}
+.entry-showcase{padding:clamp(28px,5vw,62px) clamp(22px,4.1vw,51px);background:radial-gradient(circle at 54% 41%,rgba(186,147,79,.15),transparent 43%),linear-gradient(155deg,#202025,#111116);border-right:1px solid rgba(207,169,100,.21);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:505px;position:relative;isolation:isolate}
+.entry-showcase:after{content:"";position:absolute;inset:17px;border:1px solid rgba(196,158,99,.13);pointer-events:none;border-radius:10px}
+.entry-kicker{font-size:10px;letter-spacing:.35em;color:#bba077;font-weight:800;margin-bottom:22px}
+.entry-sigil{width:135px;height:135px;border:1px solid rgba(212,172,102,.7);border-radius:50%;display:grid;place-items:center;position:relative;margin-bottom:30px;background:radial-gradient(circle,#31291c3b,transparent 65%);box-shadow:0 0 65px #cca35a1b}
+.entry-sigil:before{content:"";position:absolute;inset:12px;border:1px solid rgba(212,172,102,.29);border-radius:50%}
+.entry-sigil:after{content:"";position:absolute;width:102px;height:102px;transform:rotate(45deg);border:1px solid rgba(212,172,102,.37)}
+.entry-sigil span{font-family:Georgia,serif;color:#eed6a5;font-size:64px;line-height:1;text-shadow:0 0 35px #d8af5c7d}
+.entry-showcase h1{font-family:Georgia,'Times New Roman',serif;letter-spacing:.11em;font-size:clamp(29px,3.1vw,44px);color:#f3e2c3;white-space:nowrap;margin:0 0 11px}
+.entry-showcase .entry-subtitle{font-size:12px;letter-spacing:.34em;color:#bca57d;margin:0 0 26px}
+.entry-divider{height:1px;width:73px;background:linear-gradient(90deg,transparent,#cda768,transparent);margin:0 auto 25px}
+.entry-showcase .entry-blurb{font-size:14px;line-height:2.1;letter-spacing:.08em;color:#c7bfb1;max-width:300px;margin:0}
+.entry-showcase .entry-foot{position:absolute;bottom:27px;font-size:10px;letter-spacing:.17em;color:#8c7c65}
+.entry-form{padding:clamp(25px,4vw,52px);display:flex;flex-direction:column;justify-content:center;gap:0;min-width:0}
+.entry-form .form-kicker{font-size:11px;letter-spacing:.19em;color:#be9c64;font-weight:800;margin:0 0 9px}
+.entry-form h2{font-size:26px;font-weight:700;color:#f2eadf;letter-spacing:.06em;margin:0 0 8px}
+.entry-form .entry-description{color:#a99f93;font-size:13px;line-height:1.8;margin:0 0 23px}
+.entry-form label{display:block;color:#c9c0b1;font-size:12px;letter-spacing:.055em;font-weight:700;margin:0 0 7px}
+.entry-form input{border:1px solid #514b42;border-radius:10px;background:#101113;color:#f8f1e6;margin:0 0 18px;min-height:52px;padding:12px 15px;box-shadow:inset 0 1px 3px #0005;transition:border-color .18s,box-shadow .18s}
+.entry-form input::placeholder{color:#766f67}
+.entry-form input:focus{outline:none;border-color:#d2ad74;box-shadow:0 0 0 3px #bb92522b}
+.entry-form #roomNumber{font-size:20px;letter-spacing:.24em;font-variant-numeric:tabular-nums}
+.entry-form button{width:100%;min-height:50px;border-radius:10px;transition:transform .15s,background .15s,box-shadow .15s}
+.entry-form button:hover:not(:disabled){transform:translateY(-1px);filter:none}
+.entry-form .entry-submit{background:linear-gradient(110deg,#b79053,#e1c48c 55%,#ae8347);color:#1b1712;border:1px solid #edcf95;box-shadow:0 7px 24px #bd975020;font-size:15px;letter-spacing:.07em}
+.entry-form .entry-submit:hover:not(:disabled){box-shadow:0 10px 30px #bd975044}
+.entry-form .entry-restore-trigger{margin-top:0;background:transparent;color:#d1b889;border:1px solid #5a5042;font-size:13px;font-weight:700}
+.entry-form .entry-restore-trigger[aria-expanded="true"]{background:#30291e}
+.entry-form .entry-rule{display:flex;align-items:center;gap:14px;color:#887e70;font-size:11px;letter-spacing:.14em;margin:24px 0 19px}
+.entry-form .entry-rule:before,.entry-form .entry-rule:after{content:"";height:1px;flex:1;background:#39332c}
+.entry-form .restore-entry{max-width:none;padding:20px 0 0;margin-top:15px;border-top:1px solid #3c352b}
+.entry-form .restore-entry h3{color:#ead8b7;font-size:16px;margin-bottom:7px}
+.entry-form .restore-entry .entry-description{margin-bottom:16px}
+.entry-form .restore-entry .entry-submit{margin-top:1px}
+.entry-form .entry-connection{display:flex;align-items:center;gap:8px;font-size:11px;color:#8c8c89;margin:22px 0 0;line-height:1.65}
+.entry-connection-dot{height:6px;width:6px;border-radius:50%;background:#ad9060;box-shadow:0 0 0 3px #ad90601c;flex:none}
+.entry-legal{text-align:center;margin:24px auto 0;font-size:11px;color:#7f756a;letter-spacing:.08em}
+body.home-layout #hostEntryOverlay .correct-popover-card{background:linear-gradient(140deg,#26221d,#121317);border:1px solid #b59660;box-shadow:0 22px 80px #000c}
+body.home-layout #hostEntryOverlay .correct-popover-card h2{color:#efd8aa!important}
+body.home-layout #hostEntryOverlay .correct-popover-card button{background:linear-gradient(110deg,#bd9b63,#e2c68f);color:#191713}
+body.home-layout #hostEntryOverlay .correct-popover-card button.outline{background:transparent;color:#dfc495;border-color:#78684c}
+@media(max-width:760px){.entry-stage{grid-template-columns:1fr;margin-top:20px;border-radius:18px}.entry-showcase{min-height:230px;padding:34px 24px 30px;border-right:0;border-bottom:1px solid #51412c}.entry-kicker{margin-bottom:10px}.entry-sigil{width:76px;height:76px;margin-bottom:15px}.entry-sigil:before{inset:8px}.entry-sigil:after{height:59px;width:59px}.entry-sigil span{font-size:37px}.entry-showcase h1{font-size:30px;margin-bottom:5px}.entry-showcase .entry-subtitle{margin:0;font-size:10px}.entry-showcase .entry-divider,.entry-showcase .entry-blurb,.entry-showcase .entry-foot{display:none}.entry-showcase:after{inset:10px}.entry-form{padding:25px 22px 27px}.entry-form h2{font-size:22px}.entry-form .entry-description{margin-bottom:16px}.entry-form input{min-height:48px}.entry-legal{margin:15px auto}}
+@media(prefers-reduced-motion:reduce){.entry-form button,.entry-form input{transition:none}}
+
+/* LOGIC QUEST v0.1.20 — B案、参加者のゲーム画面 */
+body.player-layout{background:radial-gradient(ellipse at 50% -15%,#32291b 0%,transparent 48%),#0b0c10;color:#f3ecdf;min-height:100dvh}
+body.player-layout>.wrap{max-width:1180px;padding-inline:clamp(12px,3vw,30px)}
+body.player-layout>.wrap>header.top{padding:12px 0 17px;border-bottom:1px solid #53452f;gap:12px}
+body.player-layout header .brand{font-family:Georgia,'Times New Roman',serif;color:#e8d0a1;letter-spacing:.12em}
+body.player-layout header .muted{color:#aa9d8a}
+body.player-layout header #gameVersion{color:#c3a779!important;border-color:#806942!important}
+body.player-layout #conn{background:#25231f;color:#d4bd92;border:1px solid #5f5038}
+body.player-layout header .player-info-button,body.player-layout header .outline{border:1px solid #766044;background:#201e1b;color:#e6ce9d;border-radius:10px;min-height:39px;padding:8px 13px}
+body.player-layout header .player-info-button:hover,body.player-layout header .outline:hover{background:#403429}
+.quest-player-shell{width:min(1060px,100%);margin:20px auto 0}
+.quest-player-intro{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px clamp(17px,3vw,32px);border:1px solid #675132;border-radius:18px;background:radial-gradient(ellipse at 15% 0%,#4b39264a,transparent 60%),linear-gradient(118deg,#201d1b,#17171a);box-shadow:0 12px 35px #0004}
+.quest-eyebrow{display:block;color:#c5a16b;font-size:10px;font-weight:800;letter-spacing:.24em;margin-bottom:8px}
+.quest-intro-main h1{font-family:Georgia,'Times New Roman',serif;font-size:clamp(24px,3vw,35px);letter-spacing:.08em;margin:0 0 8px;color:#f5e5c5}
+.quest-intro-main p{font-size:13px;color:#a99d8b;line-height:1.7;margin:0}
+.quest-intro-metrics{display:flex;gap:10px;flex-shrink:0}
+.quest-metric{min-width:95px;text-align:center;background:#100f11;border:1px solid #594a36;border-radius:12px;padding:10px 15px}
+.quest-metric>span{display:block;color:#aa9675;font-size:11px;letter-spacing:.08em;margin-bottom:4px}
+.quest-metric strong{font-size:23px;font-weight:850;color:#edce91;font-variant-numeric:tabular-nums}
+.quest-player-status{display:flex;align-items:center;gap:9px;margin:12px 2px 18px;padding:8px 14px;border:1px solid #39352e;border-radius:11px;background:#151516;color:#cdbd9f;font-size:12px;font-weight:650;flex-wrap:wrap}
+.quest-status-dot{width:7px;height:7px;border-radius:100%;background:#c9a16a;box-shadow:0 0 10px #c9a16a55;flex:none}
+.quest-status-attempts{margin-left:auto;color:#b8ac9a}.quest-status-attempts b{color:#f1d497;font-size:15px}
+.quest-history-panel{border:1px solid #4b4136;background:#151519;border-radius:18px;overflow:hidden;min-height:270px;box-shadow:0 14px 50px #0003}
+.quest-history-heading{display:flex;justify-content:space-between;align-items:end;gap:12px;padding:20px clamp(15px,2.8vw,29px) 16px;border-bottom:1px solid #3e3429;background:linear-gradient(90deg,#262017,#171719)}
+.quest-history-heading h2{font-size:20px;letter-spacing:.055em;color:#f1e0c5;margin:0}
+.quest-history-count{color:#c7a879;border:1px solid #69543a;background:#211c17;border-radius:99px;font-size:11px;padding:6px 11px;white-space:nowrap}
+.quest-history-list{padding:8px clamp(10px,2.8vw,25px) 20px}
+.quest-log-item{padding:16px 16px 14px;border-bottom:1px solid #38332d;position:relative}
+.quest-log-item:last-child{border-bottom:0}
+.quest-log-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.quest-log-icon{display:inline-grid;place-items:center;width:26px;height:26px;border:1px solid #886d43;border-radius:8px;color:#e8c58b;background:#3b3020;font-family:Georgia,serif;font-weight:800}
+.quest-log-answer-icon{border-color:#665f72;color:#d0bcdb;background:#2a2631}
+.quest-log-type{font-size:12px;font-weight:800;color:#edd5ab}
+.quest-log-owner{font-size:12px;color:#b4a697}
+.quest-log-number{margin-left:auto;font-size:11px;color:#8e8173;font-family:ui-monospace,monospace}
+.quest-log-text{font-size:clamp(14px,1.7vw,17px);line-height:1.85;color:#f2eee6;margin:12px 0 9px;overflow-wrap:anywhere}
+.quest-log-result{display:flex;justify-content:flex-end}
+.quest-judgment{display:inline-block;padding:5px 13px;border-radius:8px;border:1px solid #62553f;font-size:13px;font-weight:850;letter-spacing:.045em;background:#29241d;color:#dec38f}
+.quest-yes{border-color:#557e68;background:#1e3028;color:#a5dcb3}
+.quest-no{border-color:#7e4d51;background:#352326;color:#f1afb2}
+.quest-near,.quest-unknown{border-color:#8c713d;background:#352d20;color:#f3cc83}
+.quest-empty{text-align:center;padding:42px 10px 52px;color:#a99f92}
+.quest-empty-sigil{width:75px;height:75px;display:grid;place-items:center;border:1px solid #665139;border-radius:50%;margin:0 auto 18px;font-family:Georgia,serif;font-size:38px;color:#d4b17b}
+.quest-empty h3{font-size:19px;color:#ebd6b3;margin-bottom:9px}.quest-empty p{font-size:13px;line-height:1.8}
+.quest-result-panel{margin:16px 0 0;background:#201b17;border:1px solid #7c643f;border-radius:14px;padding:20px}
+body.player-layout .quest-composer{background:rgba(18,17,19,.97);border-top:1px solid #81643e;box-shadow:0 -12px 45px #0009;padding:12px max(12px,env(safe-area-inset-right)) calc(11px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));backdrop-filter:blur(14px)}
+.quest-composer .player-composer-inner{max-width:1020px}
+.quest-composer .composer-label{color:#e1c28c;font-size:12px;font-weight:800;letter-spacing:.04em}
+.quest-composer .quest-composer-hint{color:#9d9183;font-size:11px;font-weight:500}
+.quest-composer textarea{border:1px solid #6e5b44;border-radius:11px;background:#101113;color:#f4eadd;padding:11px 13px;min-height:46px;height:50px;margin:0 0 9px}
+.quest-composer textarea:focus{outline:none;border-color:#d4ae75;box-shadow:0 0 0 3px #ad88422c}
+.quest-composer textarea::placeholder{color:#7f756d}
+.quest-composer .composer-actions{gap:10px}
+.quest-composer .composer-actions button{min-height:46px;border-radius:10px;font-weight:850;letter-spacing:.035em}
+.quest-composer .composer-actions button.primary{background:linear-gradient(105deg,#b58d51,#e4c891);color:#21190f;border:1px solid #d3b27f}
+.quest-composer .composer-actions button.green{background:#262b27;border:1px solid #73806d;color:#dfebda}
+.quest-composer .composer-actions button:disabled{opacity:.35}
+body.player-layout .player-info-modal{background:#040407d9}
+body.player-layout .player-info-card{background:#19191d;border-color:#967347;color:#f0e5d3}
+body.player-layout .player-info-heading{background:#242019;border-bottom-color:#57452f}
+body.player-layout .player-info-heading h2{color:#ecd4aa}
+body.player-layout .player-info-heading .outline{background:#29241c;border-color:#755e3c;color:#eed2a2}
+body.player-layout .player-info-content .panel{background:#201e1d;border-color:#544737}
+body.player-layout .my-score-summary{background:linear-gradient(110deg,#3d3020,#6e522e);border-color:#c4a16d}
+body.player-layout .score-list-scroll{border-color:#6c5538}
+body.player-layout .score-large-table thead th{background:#3b2f21;color:#f7e3b9}
+body.player-layout .score-large-table td{border-bottom-color:#3b342a}
+body.player-layout .score-large-table tbody tr:nth-child(even):not(.my-score-row){background:#25221f}
+body.player-layout .score-large-table .my-score-row,body.player-layout .score-large-table .my-score-row:nth-child(even){background:#504126;color:#fff1cf}
+body.player-layout .score-large-table .my-score-row td{border-top-color:#e8c585;border-bottom-color:#e8c585}
+body.player-layout .my-score-tag{background:#ebcf97;color:#352511}
+@media(max-width:600px){body.player-layout>.wrap{padding-inline:10px}.quest-player-shell{margin-top:12px}.quest-player-intro{padding:17px 14px;gap:12px}.quest-intro-main h1{font-size:23px}.quest-intro-main p{font-size:11px}.quest-intro-metrics{gap:5px}.quest-metric{min-width:64px;padding:8px 7px}.quest-metric strong{font-size:18px}.quest-metric>span{font-size:9px}.quest-player-status{padding:8px 10px}.quest-status-attempts{width:100%;margin-left:16px}.quest-history-heading{padding:16px 13px 13px}.quest-history-heading h2{font-size:17px}.quest-history-list{padding:5px 10px 13px}.quest-log-item{padding:14px 7px}.quest-composer .composer-label{font-size:11px}.quest-composer .quest-composer-hint{display:none}.quest-composer .composer-actions{gap:7px}.quest-composer .composer-actions button{font-size:12px;padding:7px 5px}body.player-layout header .player-info-button,body.player-layout header .outline{padding:7px 9px}}
+@media(prefers-reduced-motion:reduce){.quest-composer textarea{scroll-behavior:auto}}
+
+/* LOGIC QUEST v0.1.20 — ホスト画面 B案（黒とアンティークゴールド） */
+body.host-layout{background:radial-gradient(ellipse at 48% -15%,#34291b 0%,transparent 54%),#0b0c10;color:#f3eadd;min-height:100dvh}
+body.host-layout>.wrap{max-width:1450px;padding:16px clamp(12px,2.4vw,32px) 40px}
+body.host-layout>.wrap>header.top{padding:10px 0 17px;border-bottom:1px solid #5a482f;margin-bottom:18px}
+body.host-layout header .brand{font-family:Georgia,'Times New Roman',serif;letter-spacing:.13em;color:#ead5a9}
+body.host-layout header .muted{color:#b4a58e}
+body.host-layout header .outline{color:#e9d1a2;background:#211d1a;border:1px solid #806b4a}
+body.host-layout header #conn{background:#27221c;color:#d4b47c;border:1px solid #675135}
+.quest-host-shell{width:100%;margin:auto}
+.quest-host-section-title{display:flex;align-items:end;justify-content:space-between;gap:10px;margin:9px 2px 16px;flex-wrap:wrap}
+.quest-host-eyebrow,.host-review-kicker{display:block;font-size:10px;font-weight:800;letter-spacing:.22em;color:#c6a56d}
+.quest-host-section-title h1{font-family:Georgia,'Times New Roman',serif;font-weight:700;letter-spacing:.075em;color:#f5e6c8;font-size:clamp(24px,3vw,34px);margin:7px 0 0}
+.quest-host-section-hint{color:#95836b;font-family:Georgia,serif;font-size:11px;letter-spacing:.12em}
+body.host-layout .panel{background:#171719;border:1px solid #514333;border-radius:16px;box-shadow:0 10px 32px #0003}
+body.host-layout .panel h2{color:#f1dfbf;font-size:17px;letter-spacing:.025em}
+body.host-layout .panel h3{color:#ddc49a}
+body.host-layout .pill{background:#2a241c;border:1px solid #695537;color:#e2c48b;font-size:12px;white-space:nowrap}
+body.host-layout .muted{color:#b1a28b}
+body.host-layout .hero{background:linear-gradient(120deg,#29241f,#161618);border-color:#8b6a41;padding:16px 20px}
+body.host-layout .hero .code{color:#f3d797;font-size:clamp(19px,2.4vw,28px);font-weight:850}
+body.host-layout .bar{background:#3d3529}
+body.host-layout .bar span{background:linear-gradient(90deg,#957447,#edd095)}
+body.host-layout .host-turn-panel{background:radial-gradient(circle at 2% 2%,#5b452c55,transparent 50%),#1c1a19;border:1px solid #917247;padding:17px 20px}
+body.host-layout .host-turn-title{color:#edd4a5;font-size:15px}
+body.host-layout .host-turn-person{background:#111214;border:1px solid #594831;padding:13px 15px}
+body.host-layout .host-turn-person strong{color:#f6e5c6;font-size:clamp(18px,2vw,25px)}
+body.host-layout .host-turn-time{color:#f1d393;font-size:21px}
+body.host-layout .host-review-layout.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,340px);gap:18px;align-items:start}
+body.host-layout .host-review-layout>main.host-review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+body.host-layout .host-review-grid>.panel{margin:0;padding:18px;min-height:235px}
+body.host-layout .host-review-grid>.panel:nth-child(2){border:1px solid #9b7b4c}
+body.host-layout .host-review-grid>.panel:nth-child(1){border:1px solid #568877}
+body.host-layout .host-review-kicker{margin-bottom:10px}
+body.host-layout .host-review-grid>.panel .top{align-items:start}
+body.host-layout .host-review-grid>.panel h2{font-size:clamp(16px,1.5vw,20px);margin:0 0 6px;line-height:1.55}
+body.host-layout .host-review-grid .item{padding:15px 13px;background:#111214;border:1px solid #514336;border-radius:12px;margin:13px 0 0}
+body.host-layout .host-review-grid .item .bright{font-size:clamp(18px,2vw,24px);color:#faf0e3;line-height:1.65}
+body.host-layout .host-review-grid .item p:not(.bright){color:#f0e5d4;line-height:1.65;font-size:15px}
+body.host-layout .tag{background:#342b20;color:#e9c893;border:1px solid #79603e}
+body.host-layout button{transition:filter .16s,background .16s,border-color .16s}
+body.host-layout .host-judge-button{border:1px solid #685943;border-radius:10px;min-height:46px;color:#f5e6c9;background:#322b22;font-size:14px}
+body.host-layout .host-judge-yes,body.host-layout .host-judge-correct{background:#294638;border-color:#5a9273;color:#c5f3da}
+body.host-layout .host-judge-no,body.host-layout .host-judge-incorrect{background:#4b302b;border-color:#9d645a;color:#ffd3c8}
+body.host-layout .host-judge-close,body.host-layout .host-judge-unknown{background:#493a24;border-color:#927444;color:#ffe1a0}
+body.host-layout .host-judge-reject{background:#292828;border-color:#6c655c;color:#d4ccc0}
+body.host-layout .host-judge-button:disabled{opacity:.26}
+body.host-layout .review-blocked-note{background:#3e301e;border:1px solid #a48248;color:#f2d6a3;line-height:1.75;font-size:12px}
+body.host-layout .host-review-grid>.panel>p.muted{padding:22px 10px;text-align:center;border:1px dashed #5c4c36;border-radius:11px;margin:16px 0 0}
+body.host-layout .quest-host-aside .panel{margin:0 0 14px;padding:18px}
+body.host-layout .quest-host-aside .panel h2{margin-bottom:17px}
+body.host-layout label{display:block;font-size:12px;font-weight:750;color:#cbb794;margin:13px 0 6px}
+body.host-layout select,body.host-layout input{background:#0e0f11;border:1px solid #665641;border-radius:10px;min-height:45px;color:#f5ead8;padding:11px}
+body.host-layout select:focus,body.host-layout input:focus{outline:2px solid #bd955b;outline-offset:1px}
+body.host-layout .primary{background:linear-gradient(110deg,#ae8247,#e0c28a);color:#1e170e;border:1px solid #e2c993}
+body.host-layout .green{background:#2b5848;color:#daf8e8;border:1px solid #5b9a7c}
+body.host-layout .orange{background:#68512b;color:#fbe9b9;border:1px solid #94733e}
+body.host-layout .red{background:#542c2a;color:#ffd2cb;border:1px solid #9d5451}
+body.host-layout .outline{background:#24211e;border:1px solid #69553b;color:#e9d0a4}
+body.host-layout .host-join-panel .item{border-color:#6e583c;background:#201c18}
+body.host-layout .host-members-panel .item{background:#121315;border:1px solid #40372c;gap:8px}
+body.host-layout .host-members-panel .item span{overflow-wrap:anywhere}
+body.host-layout .host-members-panel .item button{font-size:11px;padding:6px 9px}
+body.host-layout .host-members-panel{max-height:550px;overflow-y:auto;overscroll-behavior:contain}
+body.host-layout .host-ranking-panel summary{color:#e6c896;padding:4px 0}
+body.host-layout table{display:block;overflow-x:auto}
+body.host-layout th,body.host-layout td{border-color:#514333;color:#ddd0ba}
+@media(max-width:1150px){body.host-layout .host-review-layout.two{grid-template-columns:minmax(0,1fr)}body.host-layout .quest-host-aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}body.host-layout .quest-host-aside .panel{margin:0}}
+@media(max-width:720px){body.host-layout .host-review-layout>main.host-review-grid{grid-template-columns:1fr}body.host-layout .host-review-grid>.panel:nth-child(2){grid-column:1;grid-row:1}body.host-layout .host-review-grid>.panel:nth-child(1){grid-column:1;grid-row:2}body.host-layout .quest-host-aside{grid-template-columns:1fr}body.host-layout .host-review-grid>.panel{padding:14px}body.host-layout .host-turn-panel{padding:14px}body.host-layout .hero{padding:14px}body.host-layout .quest-host-section-hint{display:none}}
+@media(prefers-reduced-motion:reduce){body.host-layout button{transition:none}}
+
+/* LOGIC QUEST v0.1.20 — 得点ランキング／ラウンド結果（Mystery Noir） */
+.quest-result-panel,body.host-layout .host-round-results{background:linear-gradient(135deg,#201b17,#101114);border:1px solid #947344;border-radius:18px;padding:clamp(15px,2.6vw,27px);margin-top:18px;color:#eee0c8}
+.result-case-heading{padding:5px 2px 17px;border-bottom:1px solid #71583a;margin-bottom:21px}
+.result-case-heading .quest-eyebrow,.quest-results-eyebrow{font-size:10px;letter-spacing:.21em;font-weight:850;color:#c6a36c}
+.result-case-heading h2{color:#f0d9a9;font-family:Georgia,'Noto Serif JP',serif;font-size:clamp(23px,3.7vw,34px);margin:8px 0 12px}
+.result-case-heading p{margin:0;color:#c7b697;font-size:13px}
+.result-case-heading strong{display:inline-block;color:#fce6b6;font-size:clamp(17px,2vw,23px);margin-left:9px;overflow-wrap:anywhere}
+.quest-results{width:100%;min-width:0}
+.quest-results-heading h3{font-size:clamp(21px,2.7vw,30px);color:#f3debb;font-family:Georgia,'Noto Serif JP',serif;margin:8px 0}
+.quest-results-heading p{font-size:12px;color:#b5a48c;line-height:1.8;margin:0 0 20px}
+.result-podium{display:flex;align-items:stretch;justify-content:center;gap:12px;flex-wrap:wrap;margin:14px 0 21px}
+.result-podium-card{position:relative;flex:1 1 150px;max-width:300px;min-width:125px;background:linear-gradient(145deg,#342819,#171719);border:1px solid #7c603d;border-radius:15px;padding:18px 13px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:7px;box-shadow:0 10px 24px #0005}
+.result-podium-card.result-rank-1{border:2px solid #e4bb75;background:linear-gradient(145deg,#5b4224,#251f19 70%)}
+.result-podium-card.result-rank-2{border-color:#9fa8ae}
+.result-podium-card.result-rank-3{border-color:#af8160}
+.result-medal{font-size:24px;color:#e8c789;line-height:1}
+.result-place{font-size:clamp(29px,4.2vw,46px);font-weight:900;color:#f5dbab;line-height:1;font-variant-numeric:tabular-nums}
+.result-place small{font-size:13px;margin-left:3px}
+.result-podium-name{font-size:clamp(13px,1.8vw,18px);overflow-wrap:anywhere;line-height:1.4}
+.result-podium-points{color:#e3c897;font-size:20px;font-weight:850;font-variant-numeric:tabular-nums}
+.result-you-tag{display:inline-block;font-size:10px;border-radius:6px;padding:3px 7px;background:#d8bd86;color:#30200e;font-weight:900;margin-left:7px;white-space:nowrap}
+.result-podium-card .result-you-tag{margin:0}
+.result-is-mine{box-shadow:0 0 0 2px #d9af68,0 10px 35px #0007}
+.result-table-scroll{max-height:390px;overflow:auto;overscroll-behavior:contain;border:1px solid #725b3d;border-radius:12px;background:#161618}
+.result-table{width:100%;min-width:410px;border-collapse:separate;border-spacing:0;display:table!important;overflow:visible!important}
+.result-table thead th{position:sticky;top:0;z-index:2;background:#33291d;color:#f4dab0;font-size:12px;letter-spacing:.04em;padding:12px 13px;border-bottom:1px solid #a17e4f}
+.result-table td{padding:11px 13px;color:#e7dbcb;font-size:14px;border-bottom:1px solid #3d352b;vertical-align:middle}
+.result-table tbody tr:nth-child(even){background:#221f1d}
+.result-table tbody tr.result-own-row{background:#58452a}
+.result-table tbody tr.result-own-row td{color:#fff0c9;border-top:1px solid #d8ad61;border-bottom:1px solid #d8ad61}
+.result-table-rank{font-size:26px;font-weight:900;color:#ead098;font-variant-numeric:tabular-nums;white-space:nowrap}
+.result-table-rank small{font-size:11px;margin-left:2px}
+.result-table-name{font-weight:800;overflow-wrap:anywhere}
+.result-table-points{font-weight:900;color:#e9cb90!important;font-size:18px!important;white-space:nowrap;font-variant-numeric:tabular-nums}
+.result-table-points small{display:block;font-size:10px;font-weight:500;color:#ab9b83}
+.result-table-total{white-space:nowrap;font-size:12px!important;color:#cbbca6!important}
+.result-unsolved,.result-member-count{display:inline-block;margin-left:7px;color:#b9aa94;font-size:10px;white-space:nowrap}
+.result-unsolved{border:1px solid #6d6253;border-radius:6px;padding:2px 5px}
+.result-legend{color:#a89b87;font-size:11px;margin:12px 2px 0;line-height:1.7}
+body.host-layout .host-round-results{max-height:none;overflow:visible;grid-column:1/-1}
+body.host-layout .host-review-layout .quest-host-aside:has(.host-round-results){align-items:start}
+/* ラウンド終了通知も黒×ゴールドに統一 */
+#roundEndPopup{background:#050508de}
+#roundEndPopup .correct-popover-card{background:radial-gradient(circle at 50% 0%,#493920,#181719 67%);border:1px solid #b48c52;box-shadow:0 18px 70px #000c}
+#roundEndPopup h2{color:#f0d5a1;font-family:Georgia,'Noto Serif JP',serif;font-size:clamp(24px,4vw,32px)}
+#roundEndPopup p{color:#d0bf9e}
+#roundEndPopup button{background:linear-gradient(100deg,#b88a4c,#e9cc92);color:#20170e;font-weight:900}
+@media(max-width:650px){.result-podium{gap:8px}.result-podium-card{padding:13px 9px;flex-basis:100px;min-width:98px}.result-place{font-size:29px}.result-podium-points{font-size:17px}.result-table td{padding:9px 8px}.result-table thead th{padding:10px 8px}.result-table-rank{font-size:22px}.result-table-scroll{max-height:55dvh}}
+
+/* LOGIC QUEST v0.1.20 — ロビー／承認待ち UI */
+.quest-lobby{max-width:930px;margin:26px auto 38px;display:grid;gap:18px;animation:questLobbyIn .45s ease-out both}
+.quest-lobby-top{text-align:center;padding:38px 26px 28px;background:radial-gradient(ellipse at 50% -10%,#6b553329,transparent 64%),linear-gradient(155deg,#1e1c1b,#101114);border:1px solid #6c583a;border-radius:22px;box-shadow:0 20px 55px #0005}
+.quest-lobby-kicker{display:block;color:#c7a46e;font-size:11px;font-weight:800;letter-spacing:.3em;margin-bottom:16px}
+.quest-lobby-symbol{width:70px;height:70px;border:1px solid #ad8a53;border-radius:50%;display:grid;place-items:center;margin:0 auto 19px;font-size:38px;color:#e5c78f;background:#d6a95b09;box-shadow:0 0 0 8px #bd9b5d0b}
+.quest-lobby h1{font-size:clamp(26px,5vw,38px);color:#f2deba;letter-spacing:.08em;margin:0 0 12px}
+.quest-lobby-top>p{color:#c7b8a0;font-size:15px;line-height:1.85;margin:0}
+.quest-lobby-room{display:inline-flex;align-items:center;gap:18px;padding:13px 20px;background:#0e1011;border:1px solid #665339;border-radius:13px;margin:23px auto 4px}
+.quest-lobby-room span{font-size:11px;color:#ba9b68;letter-spacing:.12em}
+.quest-lobby-room strong{font-family:ui-monospace,monospace;font-size:clamp(26px,6vw,36px);letter-spacing:.18em;color:#f3dbad}
+.quest-lobby-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.quest-lobby-stat,.quest-lobby-list,.quest-lobby-next{border:1px solid #554630;background:#1c1b1b;border-radius:17px;padding:22px}
+.quest-lobby-stat small{display:block;color:#ad9877;font-size:12px;letter-spacing:.08em;margin-bottom:8px}
+.quest-lobby-stat strong{display:block;font-size:30px;color:#f0d4a0}
+.quest-lobby-stat strong span{font-size:14px;color:#bbaa8e}
+.quest-lobby-list h2,.quest-lobby-next h2{color:#ebd3a7;font-size:17px;margin-bottom:12px}
+.quest-lobby-names{display:flex;gap:8px;flex-wrap:wrap;max-height:180px;overflow:auto;padding:3px}
+.quest-lobby-name{display:inline-flex;border:1px solid #594c39;border-radius:100px;background:#28241e;color:#ddd3bf;padding:7px 12px;font-size:13px;overflow-wrap:anywhere}
+.quest-lobby-name.self{border-color:#c3a16b;background:#594626;color:#fff1d2;font-weight:800}
+.quest-lobby-note{font-size:13px;color:#aa9d8a;line-height:1.8;margin:12px 0 0}
+.quest-lobby-next{background:linear-gradient(115deg,#29231c,#171717)}
+.quest-lobby-next p{color:#cebaa0;line-height:1.8;margin:0}
+.quest-lobby-status{display:inline-flex;align-items:center;gap:9px;color:#dfc08c;font-size:13px;font-weight:700;margin-bottom:13px}
+.quest-lobby-status:before{content:'';width:8px;height:8px;border-radius:50%;background:#d7af6c;box-shadow:0 0 0 5px #c29b4a20;animation:questLobbyPulse 2s ease-in-out infinite}
+.quest-lobby-wait{max-width:660px;margin:45px auto 0}
+.quest-lobby-wait .quest-lobby-top{padding:42px 26px}
+.quest-lobby-action{display:inline-flex;align-items:center;justify-content:center;margin-top:20px;min-width:180px;border:1px solid #7b6745;background:#2d241b;color:#e8cda0}
+.host-lobby-overview{background:linear-gradient(125deg,#30271d,#1b1b1b);border:1px solid #8e7148;border-radius:17px;padding:19px 22px;margin:16px 0}
+.host-lobby-overview h2{color:#f0d6aa;font-size:20px;margin:0 0 8px}
+.host-lobby-overview p{color:#c5b39b;line-height:1.7;margin:5px 0}
+.host-lobby-roster{display:flex;gap:6px;flex-wrap:wrap;max-height:100px;overflow:auto;margin-top:10px}
+.host-lobby-roster span{border:1px solid #675439;color:#e6d0ab;background:#211d18;border-radius:99px;padding:5px 10px;font-size:12px}
+@keyframes questLobbyPulse{50%{opacity:.45;transform:scale(.82)}}
+@keyframes questLobbyIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:560px){.quest-lobby{margin:15px auto}.quest-lobby-stats{gap:8px}.quest-lobby-stat{padding:16px}.quest-lobby-top{padding:28px 14px 24px}.quest-lobby-room{gap:10px;padding:12px}.quest-lobby-list,.quest-lobby-next{padding:16px}}
+@media(prefers-reduced-motion:reduce){.quest-lobby,.quest-lobby-status:before{animation:none}}
+
+/* v0.1.20: 控えめなミステリー演出。通知は常時表示領域を奪わず、履歴の閲覧を妨げない */
+.quest-event-notice{position:fixed;z-index:350;top:calc(74px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-14px);width:min(510px,calc(100vw - 24px));padding:13px 17px;background:linear-gradient(120deg,#32291d,#19181b);border:1px solid #c6a16b;border-radius:14px;box-shadow:0 12px 42px #000b;color:#f4e2c1;display:flex;align-items:center;gap:12px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,transform .25s ease,visibility .25s ease}
+.quest-event-notice.is-visible{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.quest-event-notice .quest-event-mark{font-size:23px;color:#e4c28b;flex:none}
+.quest-event-notice .quest-event-copy{min-width:0;overflow-wrap:anywhere}
+.quest-event-notice strong{display:block;font-size:15px;line-height:1.4}
+.quest-event-notice span{display:block;color:#c2b49e;font-size:12px;margin-top:3px}
+.quest-event-notice.is-turn{border-color:#d6b06e;box-shadow:0 12px 45px #000b,0 0 24px #d7b27424}
+.quest-event-notice.is-result{border-color:#78a49b}
+.quest-event-notice.is-judge{border-color:#997e58}
+body.player-layout .quest-player-intro.quest-new-turn{animation:questTurnGlow 1.3s ease-out}
+@keyframes questTurnGlow{0%,100%{box-shadow:0 0 0 0 #d6b06e00}25%{box-shadow:0 0 0 3px #d6b06e99,0 0 30px #d6b06e40}}
+#correctPopup .correct-popover-card{background:radial-gradient(circle at 50% 0%,#514026,#1b1a1d 73%);border:1px solid #d2aa6c;box-shadow:0 20px 70px #000c}
+#correctPopup .correct-popover-card h2{color:#f3d598}
+#correctPopup .correct-popover-card button{background:linear-gradient(110deg,#bc965c,#e9cf9d);color:#1a1712}
+@media(max-width:600px){.quest-event-notice{top:calc(82px + env(safe-area-inset-top));padding:11px 13px}}
+@media(prefers-reduced-motion:reduce){.quest-event-notice{transition:none}.quest-player-intro.quest-new-turn{animation:none!important}}
+
+/* v0.1.20: ラウンド終了後は結果を主役にし、過去の質問・惜しい・不正解は任意で展開する */
+.quest-round-log-fold{margin:22px 0 28px;border:1px solid #745a39;border-radius:17px;background:#191719;overflow:hidden}
+.quest-round-log-fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:15px;padding:18px clamp(14px,3vw,24px);color:#f0d6a7;background:linear-gradient(105deg,#302619,#1a191b);user-select:none}
+.quest-round-log-fold>summary::-webkit-details-marker{display:none}
+.quest-round-log-fold>summary:hover{background:linear-gradient(105deg,#40311f,#242022)}
+.quest-round-log-fold>summary:focus-visible{outline:3px solid #e3bd75;outline-offset:-4px}
+.quest-fold-left{display:flex;align-items:center;gap:13px;min-width:0}
+.quest-fold-left strong{display:block;font-size:clamp(13px,2vw,17px);line-height:1.5}
+.quest-fold-left small{display:block;color:#bda987;font-size:11px;margin-top:3px}
+.quest-fold-symbol{font-size:22px;line-height:1;color:#dbbc85;transition:transform .18s ease}
+.quest-round-log-fold[open] .quest-fold-symbol{transform:rotate(90deg)}
+.quest-fold-action{white-space:nowrap;color:#c2a16b;font-size:12px;font-weight:750}
+.quest-round-log-fold .quest-history-panel{margin:0;border:0;border-top:1px solid #695335;border-radius:0;box-shadow:none}
+.quest-round-log-fold .quest-history-heading{background:#1d1a1b}
+body.player-layout:has(.quest-round-log-fold) .quest-player-shell{padding-bottom:28px}
+@media(max-width:600px){.quest-round-log-fold>summary{padding:15px 12px}.quest-fold-action{font-size:10px}}
+
+/* v0.1.20: 判定待ちの質問は押せないグレーの表示を固定する */
+.quest-composer .composer-actions button.primary.question-awaiting,
+.quest-composer .composer-actions button.primary.question-awaiting:disabled{
+  background:#34383e!important;border:1px solid #5d646e!important;color:#d2d7de!important;
+  opacity:1!important;box-shadow:none!important;cursor:not-allowed!important;
+  text-shadow:none!important;filter:none!important;
+}
+.quest-player-status.is-question-awaiting{background:#24272b;border-color:#66707a;color:#d5dbe2}
+.quest-player-status.is-question-awaiting .quest-status-dot{background:#a2aab4;box-shadow:none}
+
+/* v0.1.20 - Round 2+ team identity; secret teams in round 1 remain hidden. */
+.quest-own-team{margin:12px 0 4px;display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;border:1px solid #aa8955;border-radius:13px;background:linear-gradient(95deg,#31271d,#17181d);padding:12px 17px;color:#dfcda9}
+.quest-own-team-caption{font-size:11px;letter-spacing:.075em;color:#c6a979}
+.quest-own-team strong{font-size:clamp(19px,3vw,26px);font-weight:900;color:#f3d493}
+.quest-own-team>span:last-child{margin-left:auto;font-size:12px;color:#d6c2a1}
+.quest-team-success{margin:12px 0 4px;border:1px solid #70a58e;border-radius:14px;padding:17px 19px;background:linear-gradient(120deg,#213e33,#181d1e);color:#d3f0db;box-shadow:0 0 23px #4f9c7920}
+.quest-team-success strong{font-size:clamp(17px,3vw,22px);line-height:1.5}
+.quest-team-success p{margin:7px 0 0;font-size:14px;color:#ccddd3}
+@media(max-width:550px){.quest-own-team{gap:5px 12px}.quest-own-team>span:last-child{margin-left:0;width:100%}}
+
+/* v0.1.20 — ホスト主導の自動順位発表（約1.5秒間隔）。未発表順位は非表示 */
+.reveal-shell{position:relative;max-width:980px;margin:18px auto 36px;padding:clamp(18px,4vw,30px);border:1px solid #88683f;border-radius:22px;background:radial-gradient(ellipse at 50% 0%,#42301f90,transparent 62%),linear-gradient(140deg,#211b1b,#101116);box-shadow:0 22px 70px #0008;overflow:hidden;color:#f4e4ca}
+.reveal-shell:before{content:'';position:absolute;inset:10px;border:1px solid #81603940;border-radius:15px;pointer-events:none}
+.reveal-shell .reveal-kicker{text-align:center;color:#c9a673;font-size:11px;letter-spacing:.22em;font-weight:800}
+.reveal-shell h2{text-align:center;font-family:Georgia,'Noto Serif JP',serif;color:#f6dca8;font-size:clamp(23px,4vw,37px);margin:10px 0}
+.reveal-shell .reveal-subtext{text-align:center;color:#cdbb9f;font-size:14px;line-height:1.8;max-width:650px;margin:0 auto 15px}
+.reveal-stage{min-height:295px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;margin-top:16px;gap:8px;padding:18px 14px;border:1px solid #69543b;border-radius:16px;background:linear-gradient(135deg,#272019,#16161b)}
+.reveal-stage .reveal-symbol{font-size:42px;color:#dab478;line-height:1.3}
+.reveal-stage .reveal-place{font-weight:950;font-size:clamp(62px,12vw,105px);line-height:1.12;color:#f3ca83;text-shadow:0 0 40px #d5a2506a;font-variant-numeric:tabular-nums}
+.reveal-stage .reveal-place small{font-size:.36em;margin-left:.12em}
+.reveal-stage .reveal-names{font-size:clamp(19px,4vw,32px);font-weight:850;color:#fff0d1;line-height:1.6;overflow-wrap:anywhere}
+.reveal-stage .reveal-member-list{font-size:12px;color:#d3c4ad;line-height:1.8}
+.reveal-stage .reveal-points{font-size:15px;color:#e8c998;font-weight:750}
+.reveal-card-animate{animation:questRevealUp .58s cubic-bezier(.18,.85,.2,1) both}
+.reveal-stage.reveal-first{border-color:#ddb773;box-shadow:0 0 40px #d2a04a32,inset 0 0 22px #d2a04a18}
+.reveal-stage.reveal-mine{border:2px solid #8ad3ad;background:linear-gradient(130deg,#253c30,#161c1c);box-shadow:0 0 35px #66c59a2e}
+.reveal-own-tag{display:inline-block;border:1px solid #8fcea6;color:#cef8d7;padding:5px 12px;background:#27523d;border-radius:99px;font-size:12px;font-weight:850}
+.reveal-own-team{margin:15px auto 0;max-width:760px;display:flex;justify-content:center;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid #aa8958;border-radius:12px;background:#35281c;padding:10px 16px;color:#e5d0a9;font-size:13px}
+.reveal-own-team strong{color:#f6d495;font-size:20px}
+.reveal-progress{max-width:780px;margin:17px auto 0;text-align:center;color:#c8b292;font-size:12px}
+.reveal-track{height:5px;margin:10px 0 0;border-radius:99px;background:#423a32;overflow:hidden}
+.reveal-fill{height:100%;background:linear-gradient(90deg,#a3773d,#f3d99e);transition:width .5s ease}
+.reveal-past{max-width:800px;margin:18px auto 0;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.reveal-chip{color:#dfc8a7;font-size:12px;border:1px solid #806542;border-radius:99px;background:#2b241f;padding:6px 11px}
+.reveal-chip.is-mine{border-color:#8cc39e;background:#214431;color:#d6f3df}
+.reveal-host-controls{text-align:center;margin:17px auto 6px;max-width:540px}
+.reveal-host-controls button{width:100%;min-height:48px;background:linear-gradient(110deg,#bf9557,#f0d19b);color:#21170b;font-weight:900;border:1px solid #e4c38a}
+.reveal-host-controls p{color:#c1a98b;font-size:12px;line-height:1.7}
+.reveal-locked-scores{margin:10px auto;padding:25px 19px;text-align:center;background:#25211e;border:1px solid #6b573c;border-radius:15px;color:#dcc7a9;line-height:1.8}
+.reveal-finished-host-note{color:#c1d4be;text-align:center;margin-top:8px;font-size:13px}
+@keyframes questRevealUp{from{opacity:0;transform:translateY(20px) scale(.96);filter:blur(4px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@media(max-width:600px){.reveal-shell{margin:12px auto 20px;padding:17px 13px}.reveal-stage{min-height:290px}.reveal-stage .reveal-names{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.reveal-card-animate{animation:none!important}.reveal-fill{transition:none!important}}
+/* v0.1.20: 通信診断・再接続状態 */
+.net-diagnostic{border:1px solid #8b7049;background:linear-gradient(125deg,#252119,#17191d);}
+.net-diagnostic>h2{color:#f1d4a1;margin:0 0 8px;font-size:19px}
+.net-diag-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
+.net-diag-stat{padding:12px 8px;text-align:center;border-radius:11px;background:#16181c;border:1px solid #5e4d37}
+.net-diag-stat strong{display:block;font-size:24px;color:#f1d3a2;line-height:1.2}
+.net-diag-stat span{font-size:11px;color:#c1b29d}
+.net-diag-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;max-height:310px;overflow-y:auto;overscroll-behavior:contain}
+.net-diag-person{min-width:0;padding:9px 11px;border:1px solid #594b3c;border-radius:10px;background:#1b1c1e;display:flex;align-items:center;gap:8px;justify-content:space-between}
+.net-diag-person b{font-size:13px;overflow-wrap:anywhere}
+.net-diag-person small{font-size:11px;white-space:nowrap}
+.net-status-rtc{color:#89e6b8}.net-status-relay{color:#ead08c}.net-status-reconnecting{color:#ffc18c}.net-status-offline{color:#d7a0a5}
+.net-diagnostic-help{font-size:12px;color:#bbad97;line-height:1.7;margin:8px 0 0}
+.net-retry-button{padding:7px 10px;font-size:12px;border-color:#a48654;color:#e6c48d}
+@media(max-width:540px){.net-diag-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* v0.1.20 - Host-only, offline 40-person rule simulator */
+.sim-lab-entry{border:1px solid #80633c;background:linear-gradient(115deg,#29231c,#18191b);padding:15px 18px;border-radius:15px;margin:12px 0}
+.sim-lab-entry h2{margin:0 0 5px;color:#f0d7a7;font-size:18px}
+.sim-lab-entry p{font-size:12px;color:#cbb89a;margin:5px 0 10px;line-height:1.65}
+.sim-lab-entry button,.sim-lab-button{border:1px solid #c4a06d!important;background:#594025!important;color:#f8e1b8!important;font-weight:750!important}
+.sim-lab-overlay{position:fixed;inset:0;background:#050609e6;z-index:2200;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto;overscroll-behavior:contain}
+.sim-lab-overlay.hidden{display:none!important}
+.sim-lab-dialog{width:min(990px,100%);max-height:min(94dvh,1000px);overflow:auto;background:#171719;border:1px solid #a08255;border-radius:18px;padding:20px;color:#e9ddc9;box-shadow:0 24px 80px #000b}
+.sim-lab-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.sim-lab-head h2{margin:0;color:#f4daa8;font-size:22px}
+.sim-lab-head p{margin:6px 0;color:#d0c0a5;font-size:12px}
+.sim-lab-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.sim-lab-fields label{margin:0;color:#d0b78e;font-size:12px}
+.sim-lab-fields select{width:100%;margin:5px 0 0;min-height:39px;color:#f5e4c4;background:#292523;border:1px solid #6b583e;padding:5px 8px;border-radius:9px}
+.sim-lab-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.sim-lab-actions button{min-height:40px;border-radius:10px;padding:8px 13px;font-size:13px}
+.sim-lab-actions button:disabled{opacity:.42;cursor:not-allowed}
+.sim-lab-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.sim-lab-stat{background:#25221e;border:1px solid #5c4b32;border-radius:10px;padding:10px;text-align:center}
+.sim-lab-stat strong{color:#e9c489;display:block;font-size:23px}.sim-lab-stat span{font-size:11px;color:#bfae92}
+.sim-lab-section{border:1px solid #4e4438;padding:13px;border-radius:12px;margin:12px 0;background:#201f20}
+.sim-lab-section h3{font-size:15px;margin:0 0 9px;color:#e8c58e}
+.sim-lab-log{max-height:172px;overflow:auto;font-size:12px;line-height:1.8;color:#c9bb9f}
+.sim-lab-check{display:flex;gap:7px;align-items:start;margin:4px 0;font-size:12px}
+.sim-lab-check.ok{color:#a1e3b6}.sim-lab-check.fail{color:#f6a6a0}
+.sim-lab-tablescroll{max-height:265px;overflow:auto}
+.sim-lab-table{width:100%;border-collapse:collapse;font-size:12px}
+.sim-lab-table th,.sim-lab-table td{padding:8px;border-bottom:1px solid #3f3934;text-align:left}
+.sim-lab-table th{color:#ddc28f;position:sticky;top:0;background:#25211d}
+.sim-lab-reveal{padding:15px;text-align:center;border:1px solid #b18a50;background:#322718;border-radius:13px}
+.sim-lab-reveal strong{font-size:35px;color:#f6d59b;display:block}.sim-lab-reveal small{color:#d8c4a3}
+.sim-lab-note{font-size:12px;line-height:1.75;color:#c0ad8f}
+@media(max-width:650px){.sim-lab-dialog{padding:13px}.sim-lab-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.sim-lab-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sim-lab-actions button{flex:1 1 135px}}
+/* v0.1.20 — host-only testing access beside Home, hidden from regular dashboard */
+.sim-lab-nav{background:linear-gradient(135deg,#554029,#33291e)!important;color:#f1d5a1!important;border:1px solid #9c7a4f!important;border-radius:10px;font-weight:750;font-size:12px;padding:9px 12px;white-space:nowrap;min-height:37px}
+.sim-lab-nav:hover{background:linear-gradient(135deg,#715334,#483523)!important;border-color:#d0ad72!important}
+.sim-lab-nav:focus-visible{outline:2px solid #e7c68d;outline-offset:3px}
+@media(max-width:650px){.sim-lab-nav{font-size:11px;padding:7px 9px;min-height:33px}}
+
+/* v0.1.20 — 手動入力だけの個人用推理メモ。ホスト・Firebaseには送信しない */
+.quest-notes-nav{background:#2d261d!important;border:1px solid #aa8753!important;color:#f1d6a5!important;white-space:nowrap}
+.quest-notes-nav:hover{background:#453420!important;border-color:#daba79!important}
+.quest-notes-nav:focus-visible{outline:2px solid #f0ce8b;outline-offset:3px}
+.quest-notes-overlay{position:fixed;inset:0;z-index:1900;background:rgba(3,4,7,.84);display:flex;justify-content:center;align-items:center;padding:15px;overscroll-behavior:contain}
+.quest-notes-dialog{width:min(810px,100%);max-height:min(92dvh,970px);display:flex;flex-direction:column;background:linear-gradient(152deg,#25211e,#121316 76%);border:1px solid #ab8c59;border-radius:21px;box-shadow:0 25px 95px #000d;overflow:hidden;color:#f4ead8}
+.quest-notes-header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:20px 23px 17px;border-bottom:1px solid #6c563a;background:radial-gradient(circle at 30% -15%,#6d56363b,transparent 76%)}
+.quest-notes-eyebrow{font-size:11px;font-weight:800;letter-spacing:.15em;color:#c8a36f}
+.quest-notes-header h2{margin:4px 0 0;font-size:clamp(21px,3vw,27px);color:#f3dfb7}
+.quest-notes-close{background:#26221e;border:1px solid #756042;color:#e5d0ac;padding:10px 15px}
+.quest-notes-body{padding:20px 23px 15px;overflow:auto;display:flex;flex-direction:column;gap:11px;min-height:0}
+.quest-notes-round{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#dbc6a4;font-size:13px}
+.quest-notes-round strong{font-size:14px;color:#f4dbac}
+.quest-notes-help{font-size:12px;color:#b7aa96;line-height:1.7;margin:0}
+#questNotesText{width:100%;min-height:clamp(255px,48dvh,580px);height:clamp(255px,48dvh,580px);max-height:64dvh;resize:vertical;margin:2px 0 4px;border-radius:13px;border:1px solid #806442;background:#0d0e12;color:#f5ead8;padding:19px;font-size:16px;line-height:1.9;outline:none;box-shadow:inset 0 2px 16px #0006}
+#questNotesText:focus{border-color:#dfb778;box-shadow:0 0 0 3px #d7ae6524}
+#questNotesText::placeholder{color:#928678}
+.quest-notes-footer{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 23px 21px;flex-wrap:wrap}
+.quest-notes-save-state{font-size:12px;color:#b7b5a7}
+.quest-notes-actions{display:flex;gap:8px}
+.quest-notes-clear{background:transparent;border:1px solid #756147;color:#c9b8a0}
+.quest-notes-finish{background:linear-gradient(100deg,#b18c53,#efd39d);border:1px solid #eed7aa;color:#251b0f}
+@media(max-width:650px){.quest-notes-overlay{padding:8px}.quest-notes-dialog{max-height:96dvh;border-radius:15px}.quest-notes-header{padding:15px 14px 13px}.quest-notes-body{padding:12px 14px}.quest-notes-footer{padding:9px 14px 15px}#questNotesText{min-height:40dvh;height:52dvh;max-height:67dvh;font-size:16px}.quest-notes-nav{padding:8px 11px;font-size:12px}}
+
+/* v0.1.22 — ホスト専用QR招待。質問・チーム・得点データにはアクセスしない */
+.quest-invite-nav{background:linear-gradient(110deg,#4b3927,#2e291e)!important;border:1px solid #bc965b!important;color:#f8d9a1!important;white-space:nowrap}
+.quest-invite-nav:hover{background:#675037!important}
+.quest-invite-overlay{position:fixed;inset:0;background:#060607dc;z-index:2100;padding:12px;display:flex;align-items:center;justify-content:center}
+.quest-invite-card{background:linear-gradient(150deg,#28231d,#121317 80%);border:1px solid #b7955d;border-radius:20px;padding:22px;width:min(560px,100%);max-height:94dvh;overflow:auto;box-shadow:0 25px 85px #000d;color:#f3e3c8}
+.quest-invite-title{display:flex;align-items:center;justify-content:space-between;gap:15px}
+.quest-invite-title h2{margin:3px 0 0;color:#f4dab1;font-size:clamp(19px,3vw,27px)}
+.quest-invite-eyebrow{font-size:11px;letter-spacing:.14em;font-weight:800;color:#c6a36d}
+.quest-invite-room{font-size:32px;color:#f2d5a4;font-weight:900;letter-spacing:.15em;text-align:center;margin:13px auto}
+.quest-invite-qr{display:flex;align-items:center;justify-content:center;min-height:255px;margin:12px auto;max-width:330px;background:#fff;border-radius:14px;padding:16px;color:#363636;text-align:center;font-size:14px}
+.quest-invite-qr svg{width:min(100%,275px);height:auto;display:block;shape-rendering:crispEdges}
+.quest-invite-note{font-size:13px;line-height:1.7;color:#c7bba6}
+.quest-invite-link{display:block;word-break:break-all;background:#12100f;border:1px solid #6e5940;padding:11px;border-radius:10px;font-size:13px;color:#f5d49e;user-select:all;margin:8px 0 10px}
+.quest-invite-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.quest-invite-actions button{min-width:0;background:#574129;border:1px solid #a98955;color:#f5ddb2}
+@media(max-width:540px){.quest-invite-card{padding:16px}.quest-invite-qr{min-height:210px;padding:10px}.quest-invite-room{font-size:26px}.quest-invite-actions{grid-template-columns:1fr}}
+
+/* Positive-only, teacher-controlled post-round reflection */
+.quest-survey{margin:20px 0;padding:clamp(17px,3vw,27px);border:1px solid #9b7746;border-radius:18px;background:linear-gradient(135deg,#30261e,#18181b);color:#f2e2c8}
+.quest-survey h2{margin:7px 0 12px;color:#efd09c;font-size:clamp(19px,3vw,26px)}
+.quest-survey p{color:#d3c0a4;line-height:1.75;margin:7px 0 15px}
+.quest-survey .survey-tag{letter-spacing:.15em;font-size:11px;color:#c39f68;font-weight:800}
+.quest-survey fieldset{margin:14px 0;border:1px solid #655039;border-radius:12px;padding:13px}
+.quest-survey legend{padding:0 7px;color:#ead09e;font-weight:800}
+.quest-survey .survey-choice{display:flex;gap:10px;align-items:flex-start;padding:11px;border:1px solid #63513c;border-radius:10px;margin:9px 0;background:#1d1c1e;cursor:pointer;line-height:1.55}
+.quest-survey .survey-choice:has(input:checked){background:#3c3324;border-color:#d0a767}
+.quest-survey .survey-choice input{width:19px;height:19px;flex:none;margin-top:3px;accent-color:#d9b67f}
+.quest-survey .survey-question-meta{color:#c2b29b;font-size:12px;display:block}
+.quest-survey button{min-height:43px}
+.quest-survey .survey-state{padding:13px;border:1px solid #746043;border-radius:12px;background:#25211d;color:#e7d3b1}
+.quest-survey .survey-host-list{max-height:290px;overflow:auto}
+.quest-survey .survey-host-entry{padding:12px 0;border-bottom:1px solid #5b4936}
+.quest-survey .survey-host-entry strong{color:#efd09c}
+.quest-survey .survey-host-entry small{color:#c3b29b;display:block;margin-top:5px}
+.quest-survey .survey-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.quest-survey .survey-actions button{flex:1;min-width:160px}
+.quest-survey .survey-help{font-size:13px;color:#bda88c}
+@media(max-width:600px){.quest-survey{padding:16px 12px}.quest-survey .survey-choice{font-size:14px}}
+</style><script>
+// Firebase web client configuration (not a service account or admin credential).
+window.LOGIC_FIREBASE_CONFIG = {
+  "apiKey": "AIzaSyAVGjAck6CbvYUiarCv65hxKo05DmPQLEk",
+  "authDomain": "game-world-6e961.firebaseapp.com",
+  "databaseURL": "https://game-world-6e961-default-rtdb.asia-southeast1.firebasedatabase.app",
+  "projectId": "game-world-6e961",
+  "storageBucket": "game-world-6e961.firebasestorage.app",
+  "messagingSenderId": "182292272518",
+  "appId": "1:182292272518:web:5c4d2943d64f67352bc807"
+};
+</script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script></head><body><div id="sendToast" class="send-toast" role="status" aria-live="polite" aria-atomic="true"></div><div id="questEventNotice" class="quest-event-notice" role="status" aria-live="polite" aria-atomic="true"><span class="quest-event-mark" aria-hidden="true">◇</span><div class="quest-event-copy"><strong id="questEventTitle"></strong><span id="questEventDetail"></span></div></div><div id="correctPopup" class="correct-popover hidden" role="dialog" aria-modal="true" aria-labelledby="correctPopupTitle"><div class="correct-popover-card"><h2 id="correctPopupTitle">正解しました！</h2><p id="correctPopupMessage">他の人が答えにたどり着けるように、質問をしてあげましょう。</p><button onclick="closeCorrectPopup()">ゲームに戻る</button></div></div><div id="roundEndPopup" class="correct-popover hidden" role="dialog" aria-modal="true" aria-labelledby="roundEndPopupTitle"><div class="correct-popover-card"><h2 id="roundEndPopupTitle">第1回戦が終了しました</h2><p id="roundEndPopupMessage">結果を確認してください。</p><button onclick="closeRoundEndPopup()">結果を見る</button></div></div><div id="playerInfoModal" class="player-info-modal hidden" role="dialog" aria-modal="true" aria-labelledby="playerInfoTitle"><div class="player-info-card"><div class="player-info-heading"><h2 id="playerInfoTitle">得点</h2><button class="outline" onclick="closePlayerInfo()" aria-label="情報画面を閉じる">閉じる ✕</button></div><div id="playerInfoContent" class="player-info-content"></div></div></div><div id="questNotesOverlay" class="quest-notes-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="questNotesTitle" aria-describedby="questNotesHelp"><div class="quest-notes-dialog"><div class="quest-notes-header"><div><span class="quest-notes-eyebrow">PRIVATE NOTES · 自分だけの記録</span><h2 id="questNotesTitle">✎ 推理メモ</h2></div><button type="button" class="quest-notes-close" onclick="questNotesClose()" aria-label="推理メモを閉じる">閉じる ✕</button></div><div class="quest-notes-body"><div class="quest-notes-round"><strong id="questNotesRound">第1回戦のメモ</strong><span>自由入力・自動保存</span></div><p id="questNotesHelp" class="quest-notes-help">自分の考えを自由に書いてください。質問履歴からの自動追加はありません。メモはこの端末内だけに保存され、他の参加者やホストには共有されません。</p><label for="questNotesText" class="quest-notes-eyebrow">YOUR NOTES</label><textarea id="questNotesText" maxlength="8000" placeholder="気づいたこと、正解候補、考えた質問などを自由にメモしてください…" spellcheck="false" oninput="questNotesSave()"></textarea></div><div class="quest-notes-footer"><span id="questNotesSaveState" class="quest-notes-save-state" role="status" aria-live="polite">入力すると自動保存されます</span><div class="quest-notes-actions"><button type="button" class="quest-notes-clear" onclick="questNotesClear()">メモを消去</button><button type="button" class="quest-notes-finish" onclick="questNotesClose()">メモを閉じる</button></div></div></div></div><div id="questInviteOverlay" class="quest-invite-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="questInviteTitle" onclick="if(event.target===this)questInviteClose()"><div class="quest-invite-card"><div class="quest-invite-title"><div><span class="quest-invite-eyebrow">INVITE PLAYERS</span><h2 id="questInviteTitle">QRコードで入室</h2></div><button type="button" class="outline" onclick="questInviteClose()">閉じる ✕</button></div><div class="quest-invite-room" id="questInviteRoom">000000</div><div class="quest-invite-qr" id="questInviteQr" aria-label="参加用QRコード">QRコードを準備中…</div><p class="quest-invite-note">生徒が読み取ると、ルーム番号が入力された参加画面が開きます。表示名を入力して参加してください。</p><label for="questInviteUrl">参加用リンク</label><input id="questInviteUrl" class="quest-invite-link" readonly value="" onclick="this.select()" aria-label="参加用リンク"><div class="quest-invite-actions"><button type="button" onclick="questInviteCopy()">参加用リンクをコピー</button><button type="button" onclick="questInviteClose()">閉じる</button></div><p class="quest-invite-note" id="questInviteStatus" role="status">GitHub PagesなどHTTPSで公開したURLを使用してください。</p></div></div><div id="simLabOverlay" class="sim-lab-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="simLabHeading"><div class="sim-lab-dialog"><div class="sim-lab-head"><div><h2 id="simLabHeading">◇ 40人ルール試験室</h2><p>ホスト専用／本番ゲームとは完全に分離したオフライン・シミュレーション</p></div><button class="outline" type="button" onclick="simLabClose()">閉じる ✕</button></div><div class="sim-lab-fields"><label>仮想参加者数<select id="simLabCount"><option value="2">2人</option><option value="10">10人</option><option value="20">20人</option><option value="30">30人</option><option value="39" selected>39人（ホスト含む40人）</option></select></label><label>ゲーム形式<select id="simLabMode" onchange="simLabChangeMode()"><option value="team" selected>協力チーム戦</option><option value="secret">秘密チーム戦（第1回戦）</option><option value="individual">個人戦</option></select></label><label>チーム数<select id="simLabTeams"><option value="2" >2チーム</option><option value="3" >3チーム</option><option value="4" selected>4チーム</option><option value="5" >5チーム</option><option value="6" >6チーム</option><option value="7" >7チーム</option><option value="8" >8チーム</option><option value="10" >10チーム</option><option value="12" >12チーム</option></select></label><label>質問制限時間<select id="simLabTime"><option value="30" selected>30秒</option><option value="60">60秒</option><option value="120">120秒</option></select></label></div><div class="sim-lab-actions"><button class="sim-lab-button" type="button" onclick="simLabCreate()">① 仮想参加者を生成</button><button type="button" onclick="simLabQuestion()">② 質問サイクル</button><button type="button" onclick="simLabAnswers()">③ 正解予想を一斉送信</button><button type="button" onclick="simLabJudge()">④ 回答を一括判定</button><button type="button" onclick="simLabEnd()">⑤ ラウンド終了</button><button type="button" onclick="simLabReveal()">▶ 1.5秒で順位発表</button><button class="sim-lab-button" type="button" onclick="simLabRunAll()">全工程を自動テスト</button></div><div id="simLabOutput"><p class="sim-lab-note">設定を選んで「仮想参加者を生成」を押してください。※実端末39台のWebRTC負荷試験ではありません。</p></div></div></div><div class="wrap"><header class="top"><div><div class="brand" id="brandGesture" onclick="tapHostGesture()" title="LOGIC QUEST">◈ LOGIC QUEST <span id="gameVersion" style="display:inline-block;vertical-align:middle;font-size:11px;font-weight:700;color:#a9c3ee;border:1px solid #425775;border-radius:999px;padding:2px 8px;margin-left:7px;white-space:nowrap">v0.1.22</span></div><div class="muted">個人戦＆チーム戦対応 — 通信対戦版</div></div><div class="flex"><span id="conn" class="pill">接続準備中</span><button id="networkRetryButton" class="outline net-retry-button hidden" type="button" onclick="netManualReconnect()">再接続</button><button id="playerScoreButton" class="player-info-button hidden" onclick="openPlayerScores()">得点</button><button id="playerInfoButton" class="player-info-button hidden" onclick="openPlayerInfo()">情報</button><button id="questNotesButton" class="quest-notes-nav hidden" type="button" onclick="questNotesOpen()" aria-haspopup="dialog" aria-controls="questNotesOverlay">✎ 推理メモ</button><button id="questInviteButton" class="quest-invite-nav hidden" type="button" onclick="questInviteOpen()" aria-haspopup="dialog" aria-controls="questInviteOverlay">▦ QR招待</button><button id="simLabHeaderButton" class="sim-lab-nav hidden" type="button" onclick="simLabOpen()" aria-haspopup="dialog" aria-controls="simLabOverlay">40人検証</button><button class="outline" onclick="goHome()">ホーム</button></div></header><div id="app"></div></div><script>
+'use strict';
+const GAME_VERSION='0.1.22';
+let APP_ROLE='player';
+document.getElementById('gameVersion').textContent='v'+GAME_VERSION;
+const KEY='logic-quest-player-cache-v010';const SELF='logic-quest-identity-net-v010';const channel=('BroadcastChannel'in window)?new BroadcastChannel(KEY):null;const el=document.getElementById('app');const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const rand=()=>Math.random().toString(36).slice(2,9).toUpperCase();const now=()=>Date.now();let state,identity=JSON.parse(sessionStorage.getItem(SELF)||'null'),screen='home';let editDraft='';let composerField=null;let toastTimer=null;
+function showSendToast(message){const toast=$('sendToast');if(!toast)return;clearTimeout(toastTimer);toast.textContent=message;toast.classList.add('visible');toastTimer=setTimeout(()=>toast.classList.remove('visible'),2600)}
+
+// メモは participant id × room × round 単位で端末内のみ保存する。
+// WebRTC・Firebaseの状態配信や保存処理には混ぜない。
+let questNotesOpenState=false;
+let questNotesActiveKey='';
+let questNotesLastFocused=null;
+const QUEST_NOTES_PREFIX='logic-quest-private-notes-v1';
+function questNotesKey(){
+ if(!identity?.id||!state?.room||!state?.round)return '';
+ return QUEST_NOTES_PREFIX+':'+encodeURIComponent(state.room)+':'+encodeURIComponent(identity.id)+':'+encodeURIComponent(state.round);
+}
+function questNotesRead(key){
+ try{return localStorage.getItem(key)||''}catch(e){return ''}
+}
+function questNotesSyncRound(){
+ if(!questNotesOpenState)return;
+ const key=questNotesKey();
+ if(!key){questNotesClose();return}
+ if(key===questNotesActiveKey)return;
+ questNotesActiveKey=key;
+ $('questNotesRound').textContent='第'+state.round+'回戦のメモ';
+ $('questNotesText').value=questNotesRead(key);
+ $('questNotesSaveState').textContent='この回戦のメモを表示中（端末内保存）';
+}
+function questNotesOpen(){
+ if(screen!=='game'||!isMember()||state.round<1||!['playing','finished'].includes(state.phase))return;
+ closePlayerInfo();
+ questNotesLastFocused=document.activeElement;
+ questNotesOpenState=true;
+ questNotesActiveKey='';
+ $('questNotesOverlay').classList.remove('hidden');
+ questNotesSyncRound();
+ $('questNotesText').focus();
+}
+function questNotesSave(){
+ if(!questNotesOpenState)return;
+ const key=questNotesKey();if(!key)return;
+ const msg=$('questNotesSaveState');
+ try{localStorage.setItem(key,$('questNotesText').value);msg.textContent='✓ この端末に自動保存しました'}
+ catch(e){msg.textContent='保存できません。端末のストレージ設定を確認してください';}
+}
+function questNotesClear(){
+ if(!questNotesOpenState||!confirm('この回戦の推理メモを消去しますか？'))return;
+ $('questNotesText').value='';questNotesSave();$('questNotesText').focus();
+}
+function questNotesClose(){
+ questNotesOpenState=false;questNotesActiveKey='';
+ $('questNotesOverlay').classList.add('hidden');
+ if(questNotesLastFocused?.isConnected)questNotesLastFocused.focus();
+ questNotesLastFocused=null;
+}
+$('questNotesOverlay').addEventListener('click',e=>{if(e.target===$('questNotesOverlay'))questNotesClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&questNotesOpenState){e.stopPropagation();questNotesClose()}});
+
+let playerInfoOpen=false;
+let playerModalMode='info';
+function playerDetailsHTML(){
+ const m=me();if(!m||!m.active)return '<p>参加者情報がありません。</p>';
+ const t=myTeam(),done=!individualRound()&&doneTeam(t),count=answerAttempts(m.id),remaining=Math.max(0,MAX_ANSWER_ATTEMPTS-count);
+ const teamDetail=!individualRound()?`<p>チーム：<b>${t==null?'未編成':'チーム'+esc(t)}</b>${done?' ・正解済み！':''}</p><p>チームメンバー：${teamMembers(t).map(x=>esc(x.name)).join('、')}</p><p>次の質問担当：<b>${esc(teamMembers(t).filter(x=>x.active)[(state.teamTurns[t]||0)%Math.max(1,teamMembers(t).filter(x=>x.active).length)]?.name||'なし')}</b></p>`:state.gameMode==='individual'?'<p class="muted">個人戦で推理中です。</p>':state.phase==='lobby'?'<p class="muted">チームは開始後も秘密です。</p>':'<p class="muted">第1回戦ではチームは秘密です。</p>';
+ return `<section class="panel"><h3>自分の情報</h3><p>名前：<b>${esc(m.name)}</b></p><p>復帰コード：<b class="resume-code">${esc(m.resumeCode||'旧参加者（同じタブで復帰）')}</b></p>${!entryAllowed(m)?'<p>次の回戦から参加できます。</p>':''}${teamDetail}<p>今回の予想送信数：${count} / ${MAX_ANSWER_ATTEMPTS}回（残り${remaining}回）</p></section>`;
+}
+function playerScoresHTML(){
+ if(rankRevealLocked())return `<div class="reveal-locked-scores"><strong>順位発表をお待ちください</strong><p>現在の順位・得点は、発表がすべて終わった後に公開されます。</p></div>`;
+ const ranked=rankList();const team=state.gameMode==='team'&&state.round>1;
+ const myId=identity?.id;const mine=ranked.find(x=>x.id===myId);
+ const myRank=mine?1+ranked.filter(x=>x.score>mine.score).length:null;
+ return `<div class="score-dialog-head">${mine?`<div class="my-score-summary"><span>あなたの順位</span><strong>${myRank}<small>位 / ${ranked.length}人</small></strong><span>累計 ${mine.score}点</span></div>`:''}<p class="muted">同点は同順位です。自分の行を色付きで表示しています。</p></div><div class="score-list-scroll" tabindex="0" role="region" aria-label="参加者の得点ランキング（スクロール可能）"><table class="score-large-table"><thead><tr><th>順位</th><th>名前</th><th>累計得点</th>${team?'<th>チーム</th>':''}</tr></thead><tbody>${ranked.map(m=>{const rank=1+ranked.filter(x=>x.score>m.score).length;const mine=m.id===myId;return `<tr class="${mine?'my-score-row':''}" ${mine?'aria-current="true"':''}><td><span class="score-rank">${rank}<small>位</small></span></td><td class="score-name">${esc(m.name)}${mine?'<span class="my-score-tag">あなた</span>':''}</td><td class="score-points">${m.score}<small>点</small></td>${team?`<td>T${esc(teamId(m.id)||'—')}</td>`:''}</tr>`}).join('')}</tbody></table></div>`;
+}
+function playerModalHTML(){return playerModalMode==='scores'?playerScoresHTML():playerDetailsHTML()}
+function refreshPlayerModal(){
+ if(!playerInfoOpen)return;
+ const panel=$('playerInfoContent');if(!panel)return;
+ const scroll=panel.querySelector('.score-list-scroll');const scrollY=scroll?.scrollTop||0;
+ panel.innerHTML=playerModalHTML();
+ const next=panel.querySelector('.score-list-scroll');if(next)next.scrollTop=scrollY;
+}
+function openPlayerModal(mode){if(!isMember()||screen!=='game')return;playerModalMode=mode;playerInfoOpen=true;$('playerInfoTitle').textContent=mode==='scores'?'得点・順位':'自分の情報';$('playerInfoModal').classList.toggle('score-dialog',mode==='scores');refreshPlayerModal();$('playerInfoModal').classList.remove('hidden');}
+function openPlayerInfo(){openPlayerModal('info')}
+function openPlayerScores(){openPlayerModal('scores')}
+function closePlayerInfo(){playerInfoOpen=false;$('playerInfoModal').classList.add('hidden');$('playerInfoModal').classList.remove('score-dialog');}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&playerInfoOpen)closePlayerInfo()});
+$('playerInfoModal').addEventListener('click',e=>{if(e.target===$('playerInfoModal'))closePlayerInfo()});
+function closeCorrectPopup(){const popup=$('correctPopup');if(popup)popup.classList.add('hidden')}
+function maybeShowCorrectPopup(){
+ if(!isMember()||state.round<1||state.phase==='finished')return;
+ const isCorrect=individualRound()?state.roundResults.some(r=>r.id===identity.id):doneTeam(myTeam());
+ if(!isCorrect)return;
+ const key='logic-quest-correct-shown-'+state.room+'-'+state.round+'-'+identity.id;
+ if(sessionStorage.getItem(key))return;
+ sessionStorage.setItem(key,'1');
+ const team=!individualRound();
+ const teamName=team&&myTeam()!=null?'チーム'+myTeam():'';
+ $('correctPopupTitle').textContent=team?`あなたの${teamName}が正解しました！`:'正解しました！';
+ $('correctPopupMessage').textContent=team?'対戦が終わるまでお待ちください。':'他の人が答えにたどり着けるように、質問をしてあげましょう。';
+ $('correctPopup').querySelector('button').textContent=team?'対戦終了を待つ':'ゲームに戻る';
+ $('questEventNotice')?.classList.remove('is-visible');$('correctPopup').classList.remove('hidden');
+}
+function closeRoundEndPopup(){const p=$('roundEndPopup');if(p)p.classList.add('hidden')}
+function maybeShowRoundEndPopup(){
+ if(state.phase!=='finished'||state.round<1)return;
+ const last=[...state.history].reverse().find(h=>h.round===state.round&&h.results);
+ if(!last||!last.automatic||state.reveal){if(state.reveal)closeRoundEndPopup();return;}
+ const key='logic-quest-round-end-shown-'+state.room+'-'+state.round+'-'+(identity?.id||'unknown');
+ if(sessionStorage.getItem(key))return;
+ sessionStorage.setItem(key,'1');
+ closeCorrectPopup();
+ $('roundEndPopupTitle').textContent='第'+state.round+'回戦が終了しました！';
+ $('roundEndPopupMessage').textContent=individualRound()?'全員が正解、または3回の回答権を使い切りました。結果を確認しましょう。':'全チームが正解、または全員の回答権を使い切りました。結果を確認しましょう。';
+ $('roundEndPopup').classList.remove('hidden');
+}
+function initial(){return {room:String(Math.floor(100000+Math.random()*900000)),created:now(),phase:'lobby',round:0,gameMode:'team',teamCount:4,members:[],teams:{},submissions:[],questions:[],hintCount:0,questionTurn:0,teamTurns:{},activeSince:0,questionTime:30,questionOpen:false,roundRevealed:false,reveal:null,paused:false,remaining:null,answerHold:false,answerHoldRemaining:null,answer:'',roundResults:[],history:[],teamCycle:0,teamCycleSkipped:{},completedTeams:[],approvedNew:[],joinRequests:[],survey:null,serial:0};}
+function save(){state.serial=(state.serial||0)+1;localStorage.setItem(KEY,JSON.stringify(state));channel?.postMessage('updated');render();}function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch{return null}}function ensure(){state=load()||initial()}function me(){return state.members.find(m=>m.id===identity?.id)}function host(){return APP_ROLE==='host'&&identity?.role==='host'}function isMember(){return identity?.role==='player'&&!!me()&&me().active}function activeMembers(){return state.members.filter(m=>m.active)}function participantCount(){return activeMembers().length}function individualRound(){return state.gameMode==='individual'||state.round===1}function teamId(id){return state.teams[id]}function myTeam(){return teamId(identity?.id)}function teamList(){return [...new Set(Object.values(state.teams))].sort((a,b)=>a-b)}function teamMembers(t){return state.members.filter(m=>state.teams[m.id]===t)}function doneTeam(t){return state.completedTeams.includes(t)}// 通信版は未公開の質問本文を配信しないため、チーム別の送信済み状態を別途同期する。
+function teamQuestionAwaiting(memberId){
+ if(individualRound()||state.phase!=='playing')return false;
+ const team=teamId(memberId);
+ if(team==null)return false;
+ const sentHere=state.questions.some(q=>q.round===state.round&&q.cycle===state.teamCycle&&q.team===team);
+ const sentOnHost=state.teamQuestionSent===true && state.teamQuestionSentCycle===state.teamCycle && team===state.teamQuestionSentTeam;
+ const local=typeof NET!=='undefined'&&NET.questionAwaiting;
+ const sentLocally=!!local&&local.room===state.room&&local.round===state.round&&local.cycle===state.teamCycle&&local.team===team;
+ return sentHere||sentOnHost||sentLocally;
+}
+function questionAwaitingLabel(memberId){return teamQuestionAwaiting(memberId)?'質問判定待ち':''}
+// 画面・送信直前・ホスト受付の3か所で同じ判定条件を使う。
+function questionBlockReason(memberId){
+ const member=state.members.find(m=>m.id===memberId);
+ if(!member||!member.active)return '参加者として接続されていません';
+ if(state.phase==='finished')return 'ラウンドは終了しています';
+ if(state.phase!=='playing')return 'ゲーム開始待ちです';
+ if(!entryAllowed(member))return '途中参加のため次のラウンドから質問できます';
+ if(teamQuestionAwaiting(memberId))return '質問判定待ちです（この質問順は送信済み）';
+ if(pendingAnswers().length||state.answerHold)return 'ホストが正解予想を判定中です（全タイマー停止）';
+ if(state.paused)return 'ゲームが一時停止中です';
+ if(!state.questionOpen)return '質問の受付待ちです';
+ if(questionCountdown()<=0)return '質問時間が終了しました';
+ if(individualRound()){
+  const people=eligibleMembers();
+  if(!people.length||people[state.questionTurn%people.length]?.id!==memberId)return '現在はほかの参加者の質問順です';
+  if(pendingQuestions().length)return '前の質問の判定待ちです';
+  return '';
+ }
+ const team=teamId(memberId);
+ if(team==null)return 'チームが割り当てられていません';
+ if(doneTeam(team))return 'チームは回答を完了しています';
+ if(state.questions.some(q=>q.round===state.round&&q.cycle===state.teamCycle&&q.team===team))return 'この質問順ではチームが送信済みです';
+ const people=teamMembers(team).filter(entryAllowed);
+ if(!people.length||people[(state.teamTurns[team]||0)%people.length]?.id!==memberId)return '現在はチーム内のほかの人が質問担当です';
+ return '';
+}
+function questionEligible(){return isMember()&&!questionBlockReason(identity.id)}
+function refreshQuestionSendButton(){
+ const btn=document.getElementById('sendQuestionButton');if(!btn||!state)return;
+ const reason=isMember()?questionBlockReason(identity.id):'参加者ではありません';
+ const busy=!!NET.hasLocalAction;
+ const text=String(document.getElementById('sharedInput')?.value||'').trim();
+ const awaiting=!!isMember()&&teamQuestionAwaiting(identity.id);
+ const why=awaiting?'質問判定待ちです（この質問順は送信済み）':busy?'送信処理中です':reason||(!text?'質問文を入力してください':'');
+ btn.disabled=!!why;btn.title=why||'質問を送信できます';
+ btn.classList.toggle('question-awaiting',awaiting);
+ btn.innerHTML=awaiting?'質問判定待ち <span aria-hidden="true">⌛</span>':'質問を送信 <span aria-hidden="true">↗</span>';
+ const statusBox=document.querySelector('.quest-player-status');if(statusBox)statusBox.classList.toggle('is-question-awaiting',awaiting);
+ btn.setAttribute('aria-label',why?'質問を送信できません：'+why:'質問を送信');
+ const info=document.getElementById('questionSendStatus');if(info){info.textContent=awaiting?'質問判定待ちです（この質問順は送信済み）':busy?'送信処理中です':reason||(!text?'質問文を入力すると送信できます':'質問を送信できます');info.classList.toggle('is-ready',!why)}
+} 
+// 未判定の正解予想がホストに届いた瞬間から、判定完了まで全参加者の質問時計を固定する。
+function questionCountdown(){
+ if(!state.questionOpen)return 0;
+ if(state.answerHold)return Math.max(0,state.answerHoldRemaining??state.remaining??state.questionTime);
+ if(state.paused)return Math.max(0,state.remaining??state.questionTime);
+ return Math.max(0,Math.ceil((state.questionTime*1000-(now()-state.activeSince))/1000));
+}
+function freezeForAnswers(){
+ if(state.phase!=='playing'||state.answerHold)return;
+ state.answerHoldRemaining=questionCountdown();state.answerHold=true;
+}
+function resumeAfterAnswers(){
+ if(!state.answerHold||pendingAnswers().length)return;
+ const left=state.answerHoldRemaining??state.questionTime;
+ state.answerHold=false;state.answerHoldRemaining=null;
+ if(state.questionOpen){
+  if(state.paused)state.remaining=left;
+  else {state.activeSince=now()-(state.questionTime-left)*1000;state.remaining=null;}
+ }
+}
+function startQuestionClock(){state.questionOpen=true;state.remaining=null;state.activeSince=now();if(state.answerHold)state.answerHoldRemaining=state.questionTime}
+function ensureClock(){
+ if(!host()||state.phase!=='playing'||state.paused||state.answerHold||pendingAnswers().length||!state.questionOpen||questionCountdown()>0)return;
+ // 時間切れはホスト側を起点に1回だけ確定し、全タブへ同期する。
+ if(individualRound()){
+  state.questionTurn++;
+  if(eligibleMembers().length)startQuestionClock();else state.questionOpen=false;
+ }else{
+  // チームごとの未送信者は質問機会を失い、担当を次のメンバーへ回す。
+  const submitted=new Set(qEntry().filter(q=>q.cycle===state.teamCycle).map(q=>q.team));
+  const skipped=activeTeams().filter(t=>!submitted.has(t));
+  for(const t of skipped)state.teamTurns[t]=(state.teamTurns[t]||0)+1;
+  state.teamCycleSkipped=state.teamCycleSkipped||{};
+  state.teamCycleSkipped[state.teamCycle]=skipped;
+  state.questionOpen=false;
+  if(!submitted.size){ // 全チーム未送信なら空のラウンドを自動的に飛ばす。
+   state.teamCycle++;
+   if(activeTeams().length)startQuestionClock();
+  }
+  // いずれかのチームが送信済みなら、ホスト判定と同時公開を待つ。
+ }
+ save();
+}
+function assignTeams(){let arr=[...state.members].sort((a,b)=>(b.score-a.score)||Math.random()-.5);const count=Math.max(1,Math.min(state.teamCount,arr.length));let seq=[];for(let i=0;i<arr.length;i++){let segment=Math.floor(i/count);let p=i%count;seq.push(segment%2===0?p:count-1-p)}state.teams={};arr.forEach((m,i)=>state.teams[m.id]=seq[i]+1);state.teamTurns={};state.completedTeams=[];state.teamCycle=0;state.members.forEach(m=>m.active=true)}
+function rankList(){return [...state.members].sort((a,b)=>b.score-a.score)}function teamScores(){return teamList().map(t=>({t,score:teamMembers(t).reduce((s,m)=>s+(m.teamCycleScore||0),0)})).sort((a,b)=>b.score-a.score)}function memberName(id){return state.members.find(m=>m.id===id)?.name||'不明'}function qEntry(){return state.questions.filter(q=>q.round===state.round).sort((a,b)=>a.at-b.at)}function aEntry(){return state.submissions.filter(s=>s.round===state.round).sort((a,b)=>a.at-b.at)}function pendingAnswers(){return aEntry().filter(a=>!a.judgment)}function pendingQuestions(){return qEntry().filter(q=>!q.judgment)}function activeTeams(){return teamList().filter(t=>!doneTeam(t)&&teamMembers(t).some(entryAllowed))}function submittedTeamCount(){return new Set(qEntry().filter(q=>q.cycle===state.teamCycle).map(q=>q.team)).size}
+function missingTeamQuestions(){
+ const sent=new Set(qEntry().filter(q=>q.cycle===state.teamCycle).map(q=>q.team));
+ const skipped=new Set((state.teamCycleSkipped||{})[state.teamCycle]||[]);
+ return activeTeams().filter(t=>!sent.has(t)&&!skipped.has(t));
+}
+function canPublishTeamQuestions(){
+ return state.phase==='playing'&&!individualRound()&&!state.questionOpen&&
+ qEntry().some(q=>q.cycle===state.teamCycle)&&!pendingQuestions().length&&
+ missingTeamQuestions().length===0;
+}
+function joinRole(role){
+ if(APP_ROLE==='player'&&role!=='player')return;
+ if(APP_ROLE==='host'&&role!=='host')return;
+ ensure();
+ if(role==='host'){identity={role:'host',id:'host'};sessionStorage.setItem(SELF,JSON.stringify(identity));screen='game';render();return}
+ const name=$('joinName')?.value.trim();
+ if(!name){alert('名前を入力してください');return}
+ const existing=state.members.find(m=>m.name===name);
+ if(existing){alert('同じ名前の記録があります。元の参加者は「復帰コード」で戻ってください。');return}
+ if(participantCount()>=40){alert('参加人数は最大40人です');return}
+ const code=rand()+rand();
+ const id=rand();
+ const member={id,name,score:0,teamCycleScore:0,active:state.phase==='lobby',joined:now(),resumeCode:code};
+ if(state.phase==='lobby'){
+   state.members.push(member);identity={role:'player',id};sessionStorage.setItem(SELF,JSON.stringify(identity));screen='game';save();return;
+ }
+ state.joinRequests??=[];
+ const old=state.joinRequests.find(x=>x.name===name&&!x.decision);
+ if(old){alert('この名前の参加申請は承認待ちです');return}
+ state.joinRequests.push({id,name,code,at:now(),decision:null});
+ identity={role:'request',id,code};sessionStorage.setItem(SELF,JSON.stringify(identity));
+ screen='game';save();
+}
+function resumeMember(){
+ if(APP_ROLE!=='player')return;
+ ensure();const name=$('resumeName')?.value.trim(),code=$('resumeCode')?.value.trim().toUpperCase();
+ if(!name||!code){alert('以前の表示名と復帰コードを入力してください');return;}
+ const m=state.members.find(m=>m.name===name&&m.resumeCode===code);
+ if(!m){alert('名前または復帰コードが違います');return}
+ identity={role:'player',id:m.id};sessionStorage.setItem(SELF,JSON.stringify(identity));screen='game';
+ // ホストに退室扱いにされた場合だけ、承認申請を行う（記録・得点は維持）。
+ if(!m.active){state.joinRequests??=[];if(!state.joinRequests.some(r=>r.restoreId===m.id&&!r.decision))state.joinRequests.push({id:rand(),restoreId:m.id,name:m.name,at:now(),decision:null});save()}else render();
+}
+function assignLateMemberTeam(id){
+ if(state.gameMode!=='team')return;
+ let ts=teamList();if(!ts.length)ts=[1];
+ const t=ts.slice().sort((a,b)=>teamMembers(a).filter(m=>m.active).length-teamMembers(b).filter(m=>m.active).length)[0];
+ state.teams[id]=t;
+}
+function decideJoinRequest(id,accept){
+ if(!host())return;state.joinRequests??=[];
+ const r=state.joinRequests.find(r=>r.id===id&&!r.decision);if(!r)return;
+ if(accept&&participantCount()>=40){alert('40人の定員に達しています');return}
+ r.decision=accept?'accepted':'denied';
+ if(accept){
+  if(r.restoreId){const m=state.members.find(m=>m.id===r.restoreId);if(m)m.active=true}
+  else{
+   const m={id:r.id,name:r.name,score:0,teamCycleScore:0,active:true,joined:now(),resumeCode:r.code};
+   state.members.push(m);assignLateMemberTeam(m.id);
+   // 途中参加者は現在の回戦には参加せず、次の回戦から質問・回答できる。
+   m.eligibleFrom=state.phase==='playing'?state.round+1:state.round;
+  }
+ }
+ save();
+}
+function markLeft(id){
+ if(!host())return;const m=state.members.find(m=>m.id===id);if(!m||!m.active)return;
+ if(!confirm(m.name+'さんを退室扱いにしますか？ 得点やチーム情報は残ります。'))return;
+ m.active=false;
+ if(state.phase==='playing'&&allCorrect()){finishRound(true);return}
+ save();
+}
+function leaveMySeat(){
+ if(!isMember())return;
+ if(!confirm('退室しますか？ 同じ名前と復帰コードで再参加できます。'))return;
+ const m=me();m.active=false;save();identity=null;sessionStorage.removeItem(SELF);screen='home';render();
+}
+function entryAllowed(m){return m?.active&&(!m.eligibleFrom||state.round>=m.eligibleFrom)}
+function eligibleMembers(){return activeMembers().filter(entryAllowed)}
+function createRoom(){if(APP_ROLE!=='host')return;state=initial();localStorage.setItem(KEY,JSON.stringify(state));identity={role:'host',id:'host'};sessionStorage.setItem(SELF,JSON.stringify(identity));screen='game';save()}
+function goHome(){closePlayerInfo();questNotesClose();screen='home';render()}function menu(){return `<div class="panel hero"><h1>LOGIC QUEST｜参加者専用</h1><p class="muted">ホストが作成したルームに参加します。</p><div class="entry-section"><h2>新しく参加する</h2><label for="joinName">表示名</label><input id="joinName" placeholder="表示名" maxlength="24"><button class="primary bigbutton" onclick="joinRole('player')">参加・途中参加を申請</button></div><div class="sectionline"></div><button id="showResumeButton" class="outline bigbutton" aria-expanded="false" aria-controls="restoreEntry" onclick="toggleRestoreEntry()">元の参加者として復帰</button><div id="restoreEntry" class="restore-entry" hidden><h2>以前の参加者として復帰</h2><label for="resumeName">登録した表示名</label><input id="resumeName" placeholder="以前の表示名" maxlength="24" autocomplete="off"><label for="resumeCode">復帰コード</label><input id="resumeCode" placeholder="復帰コードを入力" maxlength="64" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="green bigbutton" onclick="resumeMember()">復帰する</button></div><p class="muted" style="margin-top:18px">WebRTCを優先して接続します。</p></div>`}
+function toggleRestoreEntry(){const entry=$('restoreEntry'),button=$('showResumeButton');if(!entry)return;const open=entry.hidden;entry.hidden=!open;button?.setAttribute('aria-expanded',String(open));if(open)$('resumeName')?.focus()}
+
+
+function lobbyPlayerPage(){
+ const m=me();if(!m)return `<section class="quest-lobby"><div class="quest-lobby-top"><h1>参加情報が見つかりません</h1><p>ホームから再参加してください。</p></div></section>`;
+ const active=state.members.filter(p=>p.active),mine=active.some(p=>p.id===m.id);
+ return `<div class="quest-lobby" aria-label="ゲーム開始待ち"><section class="quest-lobby-top"><span class="quest-lobby-kicker">THE INVESTIGATION · LOBBY</span><div class="quest-lobby-symbol" aria-hidden="true">◇</div><h1>ゲーム開始をお待ちください</h1><p>参加を受け付けました。先生がゲームを開始すると、自動的に推理画面へ切り替わります。</p><div class="quest-lobby-room"><span>ROOM</span><strong>${esc(state.room)}</strong></div></section><div class="quest-lobby-stats"><section class="quest-lobby-stat"><small>参加者</small><strong>${active.length}<span> / 39人（生徒）</span></strong></section><section class="quest-lobby-stat"><small>あなたの表示名</small><strong style="font-size:clamp(18px,4vw,25px);overflow-wrap:anywhere">${esc(m.name)}</strong></section></div><section class="quest-lobby-list"><h2>参加中のメンバー</h2><div class="quest-lobby-names">${active.map(p=>`<span class="quest-lobby-name ${p.id===m.id?'self':''}">${p.id===m.id?'★ ':''}${esc(p.name)}</span>`).join('')||'<span class="quest-lobby-note">参加者を確認しています。</span>'}</div><p class="quest-lobby-note">${mine?'あなたは参加済みです。':'参加状態を確認中です。'}　チームの割り当てやお題は、この画面では公開されません。</p></section><section class="quest-lobby-next"><span class="quest-lobby-status">先生の開始操作を待機中</span><h2>ゲームが始まるまで</h2><p>画面を開いたままお待ちください。復帰コードは右上の「情報」から確認できます。</p></section></div>`;
+}
+function waitingRoomPage(title,message,detail){return `<div class="quest-lobby quest-lobby-wait"><section class="quest-lobby-top"><span class="quest-lobby-kicker">LOGIC QUEST · WAITING</span><div class="quest-lobby-symbol" aria-hidden="true">◇</div><h1>${esc(title)}</h1><p>${esc(message)}</p>${state.room?`<div class="quest-lobby-room"><span>ROOM</span><strong>${esc(state.room)}</strong></div>`:''}<p class="quest-lobby-note">${esc(detail||'この画面を開いたままお待ちください。')}</p><button class="quest-lobby-action" onclick="goHome()">ホームに戻る</button></section></div>`}
+function requestPage(){
+ const req=(state.joinRequests||[]).find(r=>r.id===identity?.id);
+ if(!req)return '<section class="panel">参加申請が見つかりません。ホームからやり直してください。</section>';
+ if(req.decision==='accepted'){
+  identity={role:'player',id:req.id};sessionStorage.setItem(SELF,JSON.stringify(identity));
+  return participantPage();
+ }
+ return waitingRoomPage(req.decision==='denied'?'参加申請が承認されませんでした':'参加承認をお待ちください',req.decision==='denied'?'先生に確認し、必要であればもう一度申請してください。':'先生が参加を承認すると、ゲーム画面へ進みます。',req.name+' さんの申請を確認しています。');
+}
+function restoreWaitingPage(){return waitingRoomPage('復帰の承認をお待ちください','先生が承認すると、以前の得点とチーム情報でゲームへ戻ります。','承認後は自動的に画面が切り替わります。')}
+function roomInfo(){return `<div class="panel hero"><div class="top"><div><span class="pill">${state.phase==='lobby'?'参加受付中':state.phase==='playing'?'第'+state.round+'回戦 進行中':'ラウンド終了'}</span> <span class="code">${esc(state.room)}</span> <span class="pill">${state.gameMode==='individual'?'個人戦':'チーム戦'}</span></div><div class="flex"><span class="pill">${state.members.length}/40人</span><span class="pill">${state.answerHold?'正解予想の判定待ち・全タイマー停止':state.paused?'一時停止':state.phase==='playing'&&state.questionOpen?'質問残り '+questionCountdown()+'秒':'質問待機中'}</span></div></div>${state.phase==='playing'&&state.questionOpen?`<div class="bar" style="margin-top:10px"><span style="width:${questionCountdown()/state.questionTime*100}%"></span></div>`:''}</div>`}
+function hostTurnHTML(){
+ if(state.phase!=='playing')return '';
+ let cards=[];
+ if(individualRound()){
+  const people=activeMembers();
+  const m=people.length?people[state.questionTurn%people.length]:null;
+  const waitingQuestion=pendingQuestions().find(q=>q.round===state.round);
+  cards.push({label:waitingQuestion?'質問送信済みの担当者':'現在の質問担当者',name:waitingQuestion?memberName(waitingQuestion.id):m?.name||'担当者なし',status:waitingQuestion?'ホストの質問判定待ち':state.paused?'一時停止中':state.questionOpen?'質問の送信受付中':'質問受付待機中'});
+ }else{
+  for(const t of activeTeams()){
+   const people=teamMembers(t).filter(m=>m.active);
+   const m=people.length?people[(state.teamTurns[t]||0)%people.length]:null;
+   const sent=qEntry().some(q=>q.cycle===state.teamCycle&&q.team===t);
+   cards.push({label:'チーム'+t,name:sent?'質問送信済み（'+(qEntry().find(q=>q.cycle===state.teamCycle&&q.team===t)?.id?memberName(qEntry().find(q=>q.cycle===state.teamCycle&&q.team===t).id):'')+'）':m?.name||'担当者なし',status:sent?'ホストの判定・同時公開待ち':state.paused?'一時停止中':state.questionOpen?'質問の送信受付中':'質問受付待機中'});
+  }
+ }
+ const clock=state.answerHold?'正解予想の判定中・全タイマー停止':state.paused?'一時停止中':state.questionOpen?'残り <span class="host-turn-time" id="hostTurnSeconds">'+questionCountdown()+'秒</span>':'判定・次の受付待ち';
+ return `<section class="panel host-turn-panel" aria-label="現在の質問担当者"><div class="top"><div class="host-turn-title">◉ 現在、質問権を持っている人</div><span class="pill" id="hostTurnClock">${clock}</span></div><div class="host-turn-grid">${cards.length?cards.map(c=>`<div class="host-turn-person"><span class="muted">${esc(c.label)}</span><strong>${esc(c.name)}</strong><span class="muted">${esc(c.status)}</span></div>`).join(''):'<p class="muted">質問できるチームはありません。</p>'}</div></section>`;
+}
+// Positive-only reflection. The authoritative host owns submissions; player clients receive only their own answered flag.
+const SURVEY_REASONS={view:'新しい視点に気づけた',organize:'考えを整理するのに役立った',idea:'自分にはない発想だった'};
+let surveyDraftQuestion='',surveyDraftReason='',surveySending=false;
+function surveyQuestionKey(q){return String(q.at)+'|'+String(q.id)}
+function surveyEligibleQuestions(memberId=null){
+ if(state.phase!=='finished'||!rankRevealComplete())return [];
+ const member=memberId?state.members.find(m=>m.id===memberId):null;
+ if(memberId&&(!member||!member.active||!entryAllowed(member)))return [];
+ return (state.questions||[]).filter(q=>q.round===state.round&&q.published&&['はい','いいえ'].includes(q.judgment)&&(
+  state.gameMode==='individual'||state.round===1||!memberId||String(q.team)===String(state.teams[memberId])
+ ));
+}
+function surveyValidVote(mid,questionKey,reason){
+ const sv=state.survey;
+ if(state.phase!=='finished'||!rankRevealComplete()||!sv||sv.round!==state.round||sv.phase!=='open')return 'アンケートの受付時間ではありません';
+ if(!state.members.some(m=>m.id===mid&&m.active&&entryAllowed(m)))return '参加者として回答できません';
+ if(sv.votes?.[mid]||mid===identity?.id&&sv.ownVoted)return 'このラウンドでは回答済みです';
+ if(!Object.prototype.hasOwnProperty.call(SURVEY_REASONS,reason))return 'よかった理由を選んでください';
+ if(!surveyEligibleQuestions(mid).some(q=>surveyQuestionKey(q)===questionKey))return '公開済みの質問から選んでください';
+ return '';
+}
+function surveyOpen(){
+ if(!host()||state.phase!=='finished'||!rankRevealComplete())return;
+ if(!surveyEligibleQuestions().length)return alert('「はい」「いいえ」で公開された質問がないため、アンケートは実施できません。');
+ if(state.survey?.round===state.round&&state.survey.phase==='done')return alert('終了したアンケートは再開できません。');
+ if(state.survey?.round===state.round&&state.survey.phase==='open')return;
+ state.survey={round:state.round,phase:'open',votes:{},startedAt:now()};save();
+}
+function surveyClose(){
+ if(!host()||state.survey?.round!==state.round||state.survey.phase!=='open')return;
+ if(!confirm('アンケートの受付を終了しますか？（回答内容は保持します）'))return;
+ state.survey.phase='done';state.survey.closedAt=now();save();
+}
+function surveyChooseQuestion(key){surveyDraftQuestion=key;surveyUpdateButton()}
+function surveyChooseReason(key){surveyDraftReason=key;surveyUpdateButton()}
+function surveyUpdateButton(){const b=$('surveySubmitButton');if(b)b.disabled=!surveyDraftQuestion||!surveyDraftReason||surveySending}
+function surveyPlayerHTML(){
+ if(!isMember()||state.phase!=='finished'||!rankRevealComplete()||state.survey?.round!==state.round)return '';
+ const sv=state.survey,m=me(),voted=sv.ownVoted||!!sv.votes?.[identity.id];
+ if(sv.phase==='done')return `<section class="quest-survey"><div class="survey-tag">REFLECTION · 振り返り</div><h2>よかった質問を振り返る</h2><div class="survey-state">${voted?'ご協力ありがとうございました。':'アンケートの受付は終了しました。'}</div></section>`;
+ if(sv.phase!=='open')return '';
+ if(voted)return '<section class="quest-survey"><div class="survey-tag">REFLECTION · 振り返り</div><h2>回答ありがとうございました</h2><div class="survey-state">あなたの回答を受け付けました。票数や人気順位は公開されません。</div></section>';
+ const qs=surveyEligibleQuestions(identity.id);
+ if(!qs.length)return '<section class="quest-survey"><h2>振り返りアンケート</h2><p>このラウンドで投票対象となる質問はありません。</p></section>';
+ if(!qs.some(q=>surveyQuestionKey(q)===surveyDraftQuestion))surveyDraftQuestion='';
+ return `<section class="quest-survey" aria-label="任意の振り返りアンケート"><span class="survey-tag">REFLECTION · 第${state.round}回戦</span><h2>参考になった質問を1つ選んでください</h2><p>質問の工夫を認め合う、任意のアンケートです。ゲームの得点には影響しません。自由記述・低評価はありません。</p><fieldset><legend>参考になった質問</legend>${qs.map(q=>{const key=surveyQuestionKey(q);return `<label class="survey-choice"><input type="radio" name="surveyQuestion" value="${esc(key)}" ${surveyDraftQuestion===key?'checked':''} onchange="surveyChooseQuestion(this.value)"><span>${esc(q.text)}<span class="survey-question-meta">${state.gameMode==='team'&&state.round>1?'自チームの質問':esc(memberName(q.id))} ／ 判定：${esc(q.judgment)}</span></span></label>`}).join('')}</fieldset><fieldset><legend>よかった理由</legend>${Object.entries(SURVEY_REASONS).map(([key,label])=>`<label class="survey-choice"><input type="radio" name="surveyReason" value="${key}" ${surveyDraftReason===key?'checked':''} onchange="surveyChooseReason(this.value)"><span>${esc(label)}</span></label>`).join('')}</fieldset><div class="survey-actions"><button class="primary" id="surveySubmitButton" ${!surveyDraftQuestion||!surveyDraftReason||surveySending?'disabled':''} onclick="surveySubmit()">${surveySending?'回答を送信中…':'アンケートに回答'}</button></div><p class="survey-help">回答しなくても次のゲームに参加できます。回答者の名前や投票数は生徒に公開しません。</p></section>`;
+}
+function surveyHostHTML(){
+ if(!host()||state.phase!=='finished'||!rankRevealComplete())return '';
+ const sv=state.survey?.round===state.round?state.survey:null;
+ const count=sv?Object.keys(sv.votes||{}).length:0;
+ const qs=surveyEligibleQuestions();
+ const results=sv?qs.filter(q=>Object.values(sv.votes||{}).some(v=>v.key===surveyQuestionKey(q))):[];
+ return `<section class="quest-survey" aria-label="振り返りアンケートの管理"><span class="survey-tag">TEACHER CONTROL · REFLECTION</span><h2>よかった質問アンケート</h2><p>順位発表完了後に実施します。生徒は公開済みの質問と肯定的な理由を選択します。票数の順位付けや自由記述はありません。</p>${!sv?`<div class="survey-actions"><button class="primary" onclick="surveyOpen()" ${qs.length?'':'disabled'}>アンケートを開始</button></div>${qs.length?'':'<p>対象となる質問がありません。</p>'}`:`<div class="survey-state">${sv.phase==='open'?'受付中':'受付終了'} · 回答 ${count}人</div>${sv.phase==='open'?'<div class="survey-actions"><button onclick="surveyClose()">受付を終了</button></div>':''}<h3>寄せられた肯定的な評価</h3><p class="survey-help">名前ごとの投票数は表示せず、評価された質問と理由のみを確認できます。紹介する場合は先生が内容を選んでください。</p><div class="survey-host-list">${results.map(q=>{const r=[...new Set(Object.values(sv.votes).filter(v=>v.key===surveyQuestionKey(q)).map(v=>SURVEY_REASONS[v.reason]).filter(Boolean))];return `<div class="survey-host-entry"><strong>${esc(q.text)}</strong><small>${state.gameMode==='team'&&state.round>1?'チーム'+esc(q.team):esc(memberName(q.id))} ／ ${esc(q.judgment)}</small><small>評価された点：${r.map(esc).join('・')}</small></div>`}).join('')||'<p class="muted">まだ回答はありません。</p>'}</div>`}</section>`;
+}
+function surveySubmit(){
+ if(!isMember()||surveySending)return;
+ const reason=surveyValidVote(identity.id,surveyDraftQuestion,surveyDraftReason);
+ // Client state only receives ownVoted, not the full vote map. The host performs final validation.
+ if(reason)return alert(reason);
+ if(APP_ROLE==='player'&&NET.ready&&NET.room){
+  surveySending=true;surveyUpdateButton();
+  netSendPlayer('surveyVote',{round:state.round,key:surveyDraftQuestion,reason:surveyDraftReason}).catch(e=>{surveySending=false;surveyUpdateButton();alert('送信できませんでした。通信状態を確認して再送してください。')});
+  setTimeout(()=>{if(surveySending){surveySending=false;surveyUpdateButton()}},10000);
+ }else{
+  if(reason)return alert(reason);
+  state.survey.votes[identity.id]={key:surveyDraftQuestion,reason:surveyDraftReason,at:now()};save();
+ }
+}
+function hostPage(){let pending=pendingAnswers(),pendingQ=pendingQuestions();const hostLobby=state.phase==='lobby'?`<section class="host-lobby-overview"><span class="quest-host-eyebrow">PREPARATION · LOBBY</span><h2>参加受付中 · ${state.members.filter(m=>m.active).length} / 39人</h2><p>生徒には6桁のルーム番号 <b>${esc(state.room)}</b> を伝えてください。参加者が揃ったら右側の「ゲーム進行」から対戦形式とお題を設定して開始できます。</p><div class="host-lobby-roster">${state.members.filter(m=>m.active).map(m=>`<span>${esc(m.name)}</span>`).join('')||'<span>参加者を待っています</span>'}</div></section>`:'';return `<div class="quest-host-shell"><div class="quest-host-section-title"><div><span class="quest-host-eyebrow">GAME MASTER DASHBOARD</span><h1>ゲーム管理</h1></div><span class="quest-host-section-hint">QUESTION · ANSWER · PLAYERS</span></div>`+roomInfo()+networkDiagnosticHTML()+hostLobby+surveyHostHTML()+(state.phase==='finished'&&state.reveal?revealStageHTML(true):'')+hostTurnHTML()+`<div class="two host-review-layout"><main class="host-review-grid"><section class="panel answer highlight host-answer-review"><div class="host-review-kicker">ANSWER VERIFICATION · 優先判定</div><div class="top"><h2>正解予想の判定 <span class="pill">未判定 ${pending.length}件</span></h2><span class="muted">回答を先に判定</span></div>${pending.length?pending.map(a=>`<div class="item"><div class="top"><b>${esc(memberName(a.id))}</b><span class="tag">${individualRound()?'個人':'チーム'+a.team}</span></div><p class="bright">${esc(a.text)}</p><div class="btnlist">${['正解','不正解','惜しい','却下'].map(j=>`<button class="host-judge-button ${j==='正解'?'host-judge-correct':j==='不正解'?'host-judge-incorrect':j==='惜しい'?'host-judge-close':'host-judge-reject'}" onclick="judgeAnswer('${a.id}',${a.at},'${j}')">${j}</button>`).join('')}</div></div>`).join(''):'<p class="muted">新しい正解予想はありません。</p>'}</section><section class="panel host-question-review"><div class="host-review-kicker">QUESTION REVIEW · 質問の判定</div><div class="top"><h2>質問の判定 <span class="pill">未判定 ${pendingQ.length}件</span></h2><span class="muted">正解予想の判定後に操作</span></div>${pending.length?`<p class="review-blocked-note" role="status">正解予想が未判定 ${pending.length}件あります。正解予想をすべて判定すると、質問を判定できます。</p>`:''}${pendingQ.length?pendingQ.map(q=>`<div class="item"><div class="top"><b>${individualRound()?esc(memberName(q.id)):'チーム'+q.team+'：'+esc(memberName(q.id))}</b><span class="tag">質問</span></div><p>${esc(q.text)}</p><div class="buttons">${['はい','いいえ','わからない','却下'].map(j=>`<button class="host-judge-button ${j==='はい'?'host-judge-yes':j==='いいえ'?'host-judge-no':j==='わからない'?'host-judge-unknown':'host-judge-reject'}" ${pending.length?'disabled title="正解予想の判定が優先です"':''} onclick="judgeQuestion('${q.id}',${q.at},'${j}')">${j}</button>`).join('')}</div></div>`).join(''):'<p class="muted">判定待ちの質問はありません。</p>'}${state.phase==='playing'&&!individualRound()&&qEntry().some(q=>q.cycle===state.teamCycle)?`<p class="muted">${state.questionOpen?'質問受付中：未送信 '+missingTeamQuestions().length+'チーム。全チームの送信か時間切れを待ちます。':missingTeamQuestions().length?'未送信 '+missingTeamQuestions().length+'チームの受付待ちです。':pendingQ.length?'未判定 '+pendingQ.length+'件を判定してください。':'全チームの受付が完了しました。'}</p><button class="primary bigbutton" onclick="publishQuestions()" ${canPublishTeamQuestions()&&!pending.length?'':'disabled'}>判定結果を各チームへ同時公開</button>`:''}</section></main><aside class="quest-host-aside"><section class="panel host-control-panel"><div class="host-review-kicker">ROUND CONTROL</div><h2>ゲーム進行</h2>${state.phase==='lobby'?`<label for="gameModeSetting">対戦形式（第1回戦の開始前に選択）</label><select id="gameModeSetting" onchange="previewGameMode(this.value)"><option value="individual" ${state.gameMode==='individual'?'selected':''}>個人戦（全回戦で個人対戦）</option><option value="team" ${state.gameMode!=='individual'?'selected':''}>チーム戦（第1回戦は仲間が秘密）</option></select><div id="teamModeSettings" ${state.gameMode==='individual'?'hidden':''}><label>チーム数</label><select id="teams">${[2,3,4,5,6,7,8].map(n=>`<option value="${n}" ${n===state.teamCount?'selected':''}>${n}チーム</option>`).join('')}</select></div><p id="modeHelp" class="muted">${state.gameMode==='individual'?'全回戦、全員が個別に質問・正解予想を行います。':'第1回戦はシークレットチーム戦、第2回戦から協力チーム戦です。'}</p><label>質問者の制限時間</label><select id="questionTimeSetting" onchange="setQuestionTime(this.value)">${[30,60,120].map(n=>`<option value="${n}" ${state.questionTime===n?'selected':''}>${n===30?'30秒':n===60?'1分':'2分'}</option>`).join('')}</select><label>お題・正解（参加者には非表示）</label><input id="answerKey" placeholder="例：ペンギン"><button class="primary bigbutton" onclick="startRound(1)">第1回戦を開始</button>`:state.phase==='playing'?`<p>お題：<b>${esc(state.answer)}</b></p><label>質問時間（次の質問者から適用）</label><select id="questionTimeSetting" onchange="setQuestionTime(this.value)">${[30,60,120].map(n=>`<option value="${n}" ${state.questionTime===n?'selected':''}>${n===30?'30秒':n===60?'1分':'2分'}</option>`).join('')}</select><div class="buttons"><button class="${state.paused?'green':'orange'}" onclick="togglePause()">${state.paused?'再開':'一時停止'}</button><button onclick="beginQuestion()" ${state.questionOpen||state.paused?'disabled':''}>質問受付を開始</button></div><p class="muted">質問時間はホストが設定できます。正解予想が未判定の間は全質問タイマーが停止します。</p><button class="red bigbutton" onclick="endRound()">ゲーム終了</button>`:`<p class="good">${state.history.at(-1)?.automatic?'全員が正解または回答3回終了となり、対戦を自動終了しました。':'対戦が終了しました。'}</p><label>質問者の制限時間</label><select id="questionTimeSetting" onchange="setQuestionTime(this.value)">${[30,60,120].map(n=>`<option value="${n}" ${state.questionTime===n?'selected':''}>${n===30?'30秒':n===60?'1分':'2分'}</option>`).join('')}</select><label>次のお題</label><input id="answerKey" placeholder="新しいお題を入力" ${rankRevealLocked()?'disabled':''}><button class="primary bigbutton" onclick="startRound(${state.round+1})" ${rankRevealLocked()?'disabled title="順位発表が終了すると次の回戦を始められます"':''}>第${state.round+1}回戦を開始</button>${state.gameMode==='team'?`<button class="outline" onclick="reteam()" ${rankRevealLocked()||state.survey?.phase==='open'?'disabled':''}>チーム再編成（得点リセット）</button>`:''}`}</section><section class="panel host-join-panel"><div class="host-review-kicker">JOIN REQUESTS</div><h2>途中参加・復帰の承認 <span class="pill">${(state.joinRequests||[]).filter(r=>!r.decision).length}件</span></h2>${(state.joinRequests||[]).filter(r=>!r.decision).map(r=>`<div class="item"><b>${esc(r.name)}</b> ${r.restoreId?'（復帰）':'（新規参加）'}<div class="buttons"><button class="green" onclick="decideJoinRequest('${r.id}',true)">許可</button><button onclick="decideJoinRequest('${r.id}',false)">拒否</button></div></div>`).join('')||'<p class="muted">申請はありません。</p>'}</section><section class="panel host-members-panel"><div class="host-review-kicker">PLAYERS</div><h2>参加者一覧 <span class="pill">${state.members.length}人</span></h2><p class="muted">接続状況の詳細は上部の「通信診断」を確認してください。</p>${state.members.map(m=>`<div class="top item"><span>${esc(m.name)} ${!individualRound()?'・T'+teamId(m.id):''} ${m.active?'':'（退室中）'}</span><span>${m.score}点 ${m.active?`<button class="outline" onclick="markLeft('${m.id}')">退室扱い</button>`:''}</span></div>`).join('')||'<p class="muted">参加者はまだいません。</p>'}</section><section class="panel host-ranking-panel"><details><summary>得点・順位を表示</summary>${scoreboard(true)}</details></section>${state.phase==='finished'&&rankRevealComplete()?`<section class="panel host-round-results"><div class="result-case-heading"><span class="quest-results-eyebrow">CASE CLOSED</span><h2>第${state.round}回戦の結果</h2><p>正解 <strong>${esc(state.answer)}</strong></p></div>${roundResultsHTML()}</section>`:''}</aside></div></div>`}
+function toggleRoundHistory(event){
+ event.preventDefault();
+ const details=event.currentTarget.closest('details');if(!details)return;
+ const next=!details.open;
+ details.open=next;
+ try{sessionStorage.setItem('logic-quest-history-expanded-'+state.room+'-'+state.round,next?'1':'0')}catch(e){}
+}
+function participantPage(){
+ const m=me();if(!m)return '<div class="panel">参加者情報が見つかりません。ホームから参加し直してください。</div>';
+ if(state.phase==='lobby')return lobbyPlayerPage();
+ if(rankRevealLocked())return revealStageHTML(false);
+ const eligible=questionEligible()&&!NET.hasLocalAction,t=myTeam(),done=!individualRound()&&doneTeam(t),alreadyCorrect=individualRound()&&state.roundResults.some(r=>r.id===m.id),myAnswered=answerAttempts(m.id),remaining=MAX_ANSWER_ATTEMPTS-myAnswered,pendingOwnAnswer=hasPendingAnswer(m.id),lock=NET.hasLocalAction||state.phase!=='playing'||!entryAllowed(m)||done||alreadyCorrect||remaining<=0||pendingOwnAnswer;
+ const teamQuestion=qEntry().filter(q=>q.published&&q.judgment&&q.judgment!=='却下'&&(individualRound()||q.team===t));
+ const answers=aEntry().filter(a=>(individualRound()||a.team===t)&&a.judgment&&['不正解','惜しい'].includes(a.judgment));
+ const feed=[...teamQuestion.map(q=>({kind:'question',record:q,at:q.publishedAt??q.judgedAt??q.at})),...answers.map(a=>({kind:'answer',record:a,at:a.judgedAt??a.at}))].sort((a,b)=>a.at-b.at||(a.kind==='question'?-1:1));
+ const live=state.phase==='playing',finished=state.phase==='finished';
+ // チーム編成が公開される第2回戦以降だけ、本人のチームを明示する。
+ const myTeamLabel=state.gameMode==='team'&&state.round>=2&&t!=null?'チーム'+esc(t):null;
+ const myTeamPanel=myTeamLabel?`<aside class="quest-own-team" aria-label="あなたのチーム"><span class="quest-own-team-caption">YOUR TEAM · あなたのチーム</span><strong>${myTeamLabel}</strong><span>${done?'正解済み':'チーム戦に参加中'}</span></aside>${done&&live?`<div class="quest-team-success" role="status"><strong>あなたの${myTeamLabel}が正解しました。</strong><p>対戦が終わるまでお待ちください。</p></div>`:''}`:'';
+ const status=done?'チーム正解済み':alreadyCorrect?'正解済み':!live?'ラウンド終了':teamQuestionAwaiting(m.id)?'質問判定待ちです（この質問順は送信済み）':NET.hasLocalAction?'送信処理中です':eligible?'質問を送信できます':questionBlockReason(m.id)||'質問を待機中';
+ return `<div class="quest-player-shell"><section class="quest-player-intro" aria-label="現在のゲーム情報"><div class="quest-intro-main"><span class="quest-eyebrow">THE INVESTIGATION</span><h1>${finished?"推理の結果":"推理の記録"}</h1><p>${finished?"今回の順位と得点を確認しましょう。":"問いを重ね、隠された真実に近づこう。"}</p></div><div class="quest-intro-metrics"><div class="quest-metric"><span>ROUND</span><strong>${state.round||'—'}</strong></div><div class="quest-metric"><span>残り時間</span><strong class="quest-clock" id="playerTimeRemaining">${live&&state.questionOpen?(state.answerHold?'停止中 '+questionCountdown()+'秒':questionCountdown()+'秒'):'—'}</strong></div></div></section>${myTeamPanel}${finished?`<section class="quest-result-panel"><div class="result-case-heading"><span class="quest-eyebrow">CASE CLOSED · 真相解明</span><h2>ラウンド終了</h2><p>今回の正解 <strong>${esc(state.answer)}</strong></p></div>${roundResultsHTML()}${surveyPlayerHTML()}</section>`:''}${finished?'':`<div class="quest-player-status"><span class="quest-status-dot" aria-hidden="true"></span><span id="questionSendStatus">${esc(status)}</span>${done||alreadyCorrect?'<span class="correct-indicator">✓ 正解済み</span>':''}<span class="quest-status-attempts">正解予想 残り <b>${Math.max(0,remaining)}</b> / ${MAX_ANSWER_ATTEMPTS}回</span></div>`}${finished?`<details class="quest-round-log-fold" ${sessionStorage.getItem("logic-quest-history-expanded-"+state.room+"-"+state.round)==="1"?"open":""}><summary onclick="toggleRoundHistory(event)"><span class="quest-fold-left"><span class="quest-fold-symbol">▸</span><span><strong>質問・惜しい・不正解の履歴を見る</strong><small>全${feed.length}件の記録 · クリックで表示／非表示</small></span></span><span class="quest-fold-action">履歴を確認</span></summary>`:""}<main class="quest-history-panel"><div class="quest-history-heading"><div><span class="quest-eyebrow">CASE LOG</span><h2>質問・予想の履歴</h2></div><span class="quest-history-count">${feed.length} 件の記録</span></div><div class="quest-history-list">${feed.length?feed.map((e,i)=>e.kind==='question'?`<article class="quest-log-item quest-log-question"><div class="quest-log-meta"><span class="quest-log-icon" aria-hidden="true">?</span><span class="quest-log-type">質問</span><span class="quest-log-owner">${individualRound()?esc(memberName(e.record.id)):'チーム'+e.record.team}</span><span class="quest-log-number">#${String(i+1).padStart(2,'0')}</span></div><p class="quest-log-text">${esc(e.record.text)}</p><div class="quest-log-result"><span class="quest-judgment ${e.record.judgment==='はい'?'quest-yes':e.record.judgment==='いいえ'?'quest-no':'quest-unknown'}">${esc(e.record.judgment)}</span></div></article>`:`<article class="quest-log-item quest-log-answer"><div class="quest-log-meta"><span class="quest-log-icon quest-log-answer-icon" aria-hidden="true">◇</span><span class="quest-log-type">正解予想</span><span class="quest-log-owner">${individualRound()?esc(memberName(e.record.id)):'チーム'+e.record.team}</span><span class="quest-log-number">#${String(i+1).padStart(2,'0')}</span></div><p class="quest-log-text">${esc(e.record.text)}</p><div class="quest-log-result"><span class="quest-judgment ${e.record.judgment==='惜しい'?'quest-near':'quest-no'}">${esc(e.record.judgment)}</span></div></article>`).join(''):'<div class="quest-empty"><div class="quest-empty-sigil" aria-hidden="true">◇</div><h3>まだ記録はありません</h3><p>最初の質問が公開されると、ここに推理の履歴が表示されます。</p></div>'}</div></main>${finished?"</details>":""}</div>${finished||done?"":`<section id="playerComposer" class="player-composer quest-composer" aria-label="質問・正解入力"><div class="player-composer-inner"><div class="composer-label"><span>✦ 次の一手を考える</span><span class="quest-composer-hint">質問と正解予想を共通入力</span></div><textarea id="sharedInput" maxlength="300" placeholder="ここに質問や正解予想を入力…" oninput="storeDraft(this.value);refreshQuestionSendButton()">${esc(editDraft)}</textarea><div class="composer-actions"><button id="sendQuestionButton" class="primary ${teamQuestionAwaiting(m.id)?'question-awaiting':''}" ${eligible&&editDraft.trim()?'':'disabled'} onclick="submitQuestion()" title="${esc(isMember()?questionBlockReason(identity.id):'参加者ではありません')}">${teamQuestionAwaiting(m.id)?'質問判定待ち <span aria-hidden="true">⌛</span>':'質問を送信 <span aria-hidden="true">↗</span>'}</button><button class="green" ${lock?'disabled':''} onclick="submitAnswer()">${pendingOwnAnswer?'判定待ち（再送信不可）':`正解を送信（残り${Math.max(0,remaining)}/${MAX_ANSWER_ATTEMPTS}回）`}</button></div></div></section>`}`;
+}
+function scoreboard(showTeam){let s=rankList();return `<table><thead><tr><th>順位</th><th>名前</th><th>累計</th>${showTeam?'<th>チーム</th>':''}</tr></thead><tbody>${s.map((m,i)=>`<tr><td>${1+s.filter(x=>x.score>m.score).length}</td><td>${esc(m.name)}</td><td>${m.score}点</td>${showTeam?`<td>${state.gameMode==='individual'?'—':state.round===1?'非公開':'T'+teamId(m.id)}</td>`:''}</tr>`).join('')}</tbody></table>`}
+// 順位発表はホスト権限で進行。通信先には既発表グループのみ配布する。
+const RANK_REVEAL_STEP_MS=1500;
+function rankRevealLocked(){return state?.phase==='finished'&&!!state.reveal&&state.reveal.phase!=='complete'}
+function rankRevealComplete(){return !state?.reveal||state.reveal.phase==='complete'}
+function buildRevealGroups(){
+ const isTeam=!individualRound();
+ const src=(state.roundResults||[]).filter(r=>Number.isInteger(r.rank)&&r.rank>0&&(isTeam||r.rank<=10));
+ const ranks=[...new Set(src.map(r=>r.rank))].sort((a,b)=>b-a);
+ return ranks.map(rank=>({rank,items:src.filter(r=>r.rank===rank).map(r=>isTeam?{
+  team:r.team,name:'チーム'+r.team,points:r.points,unanswered:!!r.unanswered,
+  members:teamMembers(r.team).filter(entryAllowed).map(m=>m.name)
+ }:{id:r.id,name:memberName(r.id),points:r.points,unanswered:!!r.unanswered})}));
+}
+function startRankReveal(){
+ if(!host()||state.phase!=='finished'||!state.reveal||state.reveal.phase!=='pending')return;
+ const r=state.reveal;
+ r.startedAt=now();r.visible=Math.min(1,r.groups.length);r.phase=r.groups.length?'running':'complete';
+ save();
+}
+function progressRankReveal(){
+ if(!host()||state.phase!=='finished'||state.reveal?.phase!=='running')return;
+ const r=state.reveal,n=r.groups.length;
+ const elapsed=Math.max(0,now()-r.startedAt);
+ const count=Math.min(n,1+Math.floor(elapsed/RANK_REVEAL_STEP_MS));
+ if(elapsed>=n*RANK_REVEAL_STEP_MS){r.visible=n;r.phase='complete';r.completedAt=now();save();return}
+ if(count>r.visible){r.visible=count;save()}
+}
+function revealVisibleGroups(){const r=state.reveal;return (r?.groups||[]).slice(0,Math.max(0,Number(r.visible)||0))}
+function revealStageHTML(withHostControls=false){
+ const r=state.reveal;if(!r)return '';
+ const groups=revealVisibleGroups(),last=groups.at(-1),total=Number(r.total)||r.groups?.length||0;
+ const pending=r.phase==='pending',complete=r.phase==='complete';
+ const mineId=identity?.role==='player'?identity.id:null;
+ const myTeamId=mineId?teamId(mineId):null;
+ const isTeam=state.gameMode==='team'&&state.round>=2;
+ const isMine=g=>!!mineId&&g.items.some(x=>isTeam?String(x.team)===String(myTeamId):x.id===mineId);
+ const ownTeam=isTeam&&myTeamId!=null?`<div class="reveal-own-team"><span>YOUR TEAM · あなたのチーム</span><strong>チーム${esc(myTeamId)}</strong><span>順位は発表されるまで秘密です</span></div>`:'';
+ const stage=pending?`<div class="reveal-stage"><div class="reveal-symbol">◇</div><h2>まもなく順位発表</h2><p class="reveal-subtext">ホストが開始すると、${isTeam?'全チーム':'トップ10'}の順位を下位から発表します。<br>まだ順位と得点は公開されていません。</p></div>`:
+ last?`<div class="reveal-stage reveal-card-animate ${last.rank===1?'reveal-first':''} ${isMine(last)?'reveal-mine':''}" key="reveal-${last.rank}"><div class="reveal-kicker">${last.rank===1?'THE WINNER':'RANK REVEAL'}</div><div class="reveal-place">${last.rank}<small>位</small></div>${last.items.length>1?`<span class="reveal-chip">同順位 ${last.items.length}${isTeam?'チーム':'人'}</span>`:''}<div class="reveal-names">${last.items.map(x=>esc(x.name)).join(' ・ ')}</div>${isTeam?`<div class="reveal-member-list">${last.items.map(x=>esc(x.name)+'：'+(x.members||[]).map(esc).join('・')).join('<br>')}</div>`:''}<div class="reveal-points">${last.items.map(x=>'+'+esc(x.points)+'点'+(isTeam?'／人':'')).join(' ・ ')}</div>${isMine(last)?`<span class="reveal-own-tag">★ ${isTeam?'あなたのチーム':'あなた'}です</span>`:''}</div>`:
+ `<div class="reveal-stage"><div class="reveal-symbol">◇</div><h2>発表をお待ちください</h2></div>`;
+ const note=complete?'すべての順位発表が終了しました。全順位と累計得点を公開しています。':pending?'ホストの開始操作を待っています。':`${groups.length} / ${total}組を発表済み · 1.5秒間隔で自動発表中`;
+ return `<section class="reveal-shell" aria-label="第${state.round}回戦の順位発表"><div class="reveal-kicker">CASE CLOSED · ROUND ${state.round}</div><h2>第${state.round}回戦 終了</h2><p class="reveal-subtext">${pending?'全員の対戦が終了しました。順位発表をお待ちください。':complete?'順位発表完了':'下位から順に結果を発表します。'}</p>${ownTeam}${stage}<div class="reveal-progress"><span>${note}</span><div class="reveal-track"><div class="reveal-fill" style="width:${total?Math.round(groups.length/total*100):0}%"></div></div></div>${groups.length>1?`<div class="reveal-past" aria-label="これまでに発表した順位">${groups.slice(0,-1).map(g=>`<span class="reveal-chip ${isMine(g)?'is-mine':''}">${g.rank}位 ${g.items.map(x=>esc(x.name)).join('・')}</span>`).join('')}</div>`:''}${withHostControls&&pending?`<div class="reveal-host-controls"><button class="primary" onclick="startRankReveal()">▶ 順位発表スタート</button><p>開始すると全参加者へ同期され、1.5秒ごとに自動発表します。</p></div>`:''}${withHostControls&&r.phase==='running'?'<p class="reveal-finished-host-note">発表中です。参加者の画面にも同じ順位が順次表示されます。</p>':''}</section>`;
+}
+function roundResultsHTML(){
+ const records=[...state.roundResults].sort((a,b)=>(a.rank||999)-(b.rank||999)||String(a.id||a.team).localeCompare(String(b.id||b.team)));
+ if(!records.length)return '<p class="muted">まだ結果がありません。</p>';
+ const isTeam=!individualRound(), myId=identity?.role==='player'?identity.id:null, myTeamId=myId?teamId(myId):null;
+ const label=r=>isTeam?'チーム '+esc(r.team):esc(memberName(r.id));
+ const mine=r=>myId&&(isTeam?String(r.team)===String(myTeamId):r.id===myId);
+ const topRanks=[...new Set(records.filter(r=>!r.unanswered).map(r=>r.rank))].filter(r=>r<=3).sort((a,b)=>a-b);
+ const top=topRanks.map(rank=>records.filter(r=>r.rank===rank).map(r=>`<div class="result-podium-card result-rank-${rank} ${mine(r)?'result-is-mine':''}"><div class="result-medal">${rank===1?'★':rank===2?'◆':'◇'}</div><div class="result-place">${rank}<small>位</small></div><strong class="result-podium-name">${label(r)}</strong><span class="result-podium-points">+${r.points}点</span>${mine(r)?`<span class="result-you-tag">${isTeam?'あなたのチーム':'あなた'}</span>`:''}</div>`).join('')).join('');
+ const rows=records.map(r=>{
+  const isMine=mine(r), members=isTeam?teamMembers(r.team).filter(entryAllowed):[], total=isTeam?members.reduce((sum,m)=>sum+(m.teamCycleScore||0),0):null;
+  const cumulative=isTeam?`${total}点（チーム合計）`:`${state.members.find(m=>m.id===r.id)?.score??0}点`;
+  return `<tr class="${isMine?'result-own-row':''}" ${isMine?'aria-current="true"':''}><td><span class="result-table-rank">${r.rank}<small>位</small></span></td><td class="result-table-name">${label(r)}${isMine?'<span class="result-you-tag">あなた</span>':''}${r.unanswered?'<span class="result-unsolved">未正解</span>':''}${isTeam?`<span class="result-member-count">${members.length}人</span>`:''}</td><td class="result-table-points">+${r.points}点${isTeam?'<small>／人</small>':''}</td><td class="result-table-total">${cumulative}</td></tr>`;
+ }).join('');
+ return `<div class="quest-results" aria-label="第${state.round}回戦の順位と得点"><div class="quest-results-heading"><span class="quest-results-eyebrow">FINAL STANDINGS · ROUND ${state.round}</span><h3>第${state.round}回戦の順位</h3><p>同じ順位は同順位として表示します。${isTeam?'チーム戦の獲得点は1人あたりの点数です。':'全参加者の獲得点と累計点です。'}</p></div>${top?`<div class="result-podium" aria-label="上位入賞者">${top}</div>`:''}<div class="result-table-scroll" role="region" tabindex="0" aria-label="全順位（スクロール可能）"><table class="result-table"><thead><tr><th scope="col">順位</th><th scope="col">${isTeam?'チーム':'名前'}</th><th scope="col">今回</th><th scope="col">${isTeam?'チーム累計':'個人累計'}</th></tr></thead><tbody>${rows}</tbody></table></div><p class="result-legend">※ 未正解・回答権終了も含めて表示しています。${isTeam?'チーム累計はメンバーの得点合計です。':''}</p></div>`;
+}
+
+// 通信状態の差分だけを通知する。初回描画は基準の保存のみ（過去の演出を繰り返さない）。
+let questNoticeTimer=null;
+let questNoticeBaseline=null;
+function questNotice(title,detail,kind='judge'){
+ const box=$('questEventNotice');if(!box||screen!=='game'||!isMember())return;
+ clearTimeout(questNoticeTimer);
+ $('questEventTitle').textContent=title;
+ $('questEventDetail').textContent=detail;
+ box.className='quest-event-notice is-visible is-'+kind;
+ questNoticeTimer=setTimeout(()=>box.classList.remove('is-visible'),4200);
+ if(kind==='turn'){
+  const head=document.querySelector('.quest-player-intro');
+  if(head){head.classList.remove('quest-new-turn');void head.offsetWidth;head.classList.add('quest-new-turn')}
+ }
+}
+function questSnapshot(){
+ if(screen!=='game'||!isMember()||state.phase!=='playing')return null;
+ const myId=identity.id;
+ const questionIds=(state.questions||[]).filter(q=>q.published&&q.judgment!=='却下').map(q=>String(q.at)+'|'+q.id+'|'+q.judgment);
+ const myJudgments=(state.submissions||[]).filter(a=>a.id===myId&&a.judgment).map(a=>String(a.at)+'|'+a.judgment);
+ return {key:state.room+'|'+myId+'|'+state.round,turn:questionEligible(),questionIds,myJudgments};
+}
+function questCheckUpdates(){
+ const next=questSnapshot(),previous=questNoticeBaseline;questNoticeBaseline=next;
+ if(!next||!previous||next.key!==previous.key)return;
+ if(!previous.turn&&next.turn){questNotice('あなたの質問順です','質問を入力し、制限時間内に送信してください。','turn');return}
+ const newlyJudged=next.myJudgments.filter(v=>!previous.myJudgments.includes(v));
+ if(newlyJudged.length){
+  const outcome=newlyJudged[newlyJudged.length-1].split('|').slice(1).join('|');
+  if(outcome==='正解')return; // 正解時は専用ポップアップを優先
+  const copy=outcome==='惜しい'?'惜しい！ 別の答えを考えてみましょう。':outcome==='不正解'?'もう一度手がかりを整理しましょう。':'予想が却下されました。';
+  questNotice('正解予想の判定：'+outcome,copy,'result');return;
+ }
+ const newQuestions=next.questionIds.filter(v=>!previous.questionIds.includes(v));
+ if(newQuestions.length)questNotice('新しい判定が公開されました',newQuestions.length===1?'質問とホストの判定を履歴で確認できます。':newQuestions.length+'件の質問が公開されました。','judge');
+}
+function render(){ensure();if(identity&&((APP_ROLE==='host'&&identity.role!=='host')||(APP_ROLE==='player'&&identity.role==='host'))){identity=null;sessionStorage.removeItem(SELF);screen='home';}let field=document.getElementById('sharedInput');if(field)editDraft=field.value;const showInfo=screen==='game'&&isMember();$('playerInfoButton')?.classList.toggle('hidden',!showInfo);$('playerScoreButton')?.classList.toggle('hidden',!showInfo);const showNotes=showInfo&&state.round>0&&['playing','finished'].includes(state.phase);$('questNotesButton')?.classList.toggle('hidden',!showNotes);if(!showNotes&&questNotesOpenState)questNotesClose();else if(questNotesOpenState)questNotesSyncRound();const showTest=screen==='game'&&host();$('questInviteButton')?.classList.toggle('hidden',!showTest);if(!showTest)questInviteClose();$('simLabHeaderButton')?.classList.toggle('hidden',!showTest);if(!showTest&&typeof SIM!=='undefined'&&SIM.active)simLabClose();if(!showInfo&&playerInfoOpen)closePlayerInfo();if(playerInfoOpen)refreshPlayerModal();if(screen==='home'){questNoticeBaseline=null;document.body.classList.remove('player-layout','host-layout');document.body.classList.add('home-layout');el.innerHTML=menu();return}if(!identity){questNoticeBaseline=null;screen='home';document.body.classList.remove('player-layout','host-layout');document.body.classList.add('home-layout');el.innerHTML=menu();return}document.body.classList.remove('home-layout');document.body.classList.toggle('player-layout',!host());document.body.classList.toggle('host-layout',host());el.innerHTML=host()?hostPage():identity.role==='request'?requestPage():!me()?.active?restoreWaitingPage():participantPage();if(host())netDiagRefresh();requestAnimationFrame(()=>{syncComposerHeight();questCheckUpdates();maybeShowRoundEndPopup();if(state.phase!=='finished')maybeShowCorrectPopup()})}
+function syncComposerHeight(){const composer=document.getElementById('playerComposer');if(composer)document.body.style.setProperty('--composer-height',composer.getBoundingClientRect().height+'px');else document.body.style.removeProperty('--composer-height')}
+function syncKeyboardInset(){const v=window.visualViewport;if(!v)return;const inset=Math.max(0,window.innerHeight-v.height-v.offsetTop);document.body.style.setProperty('--keyboard-inset',inset+'px')}
+window.visualViewport?.addEventListener('resize',syncKeyboardInset);window.visualViewport?.addEventListener('scroll',syncKeyboardInset);window.addEventListener('resize',()=>{syncKeyboardInset();syncComposerHeight()});
+
+const MAX_ANSWER_ATTEMPTS=3;
+// 判定待ちの回答も送信済みとして数える。ラウンドが変わると自動でリセット。
+function answerAttempts(id){return state.submissions.filter(a=>a.round===state.round&&a.id===id).length}
+function hasPendingAnswer(id){return state.submissions.some(a=>a.round===state.round&&a.id===id&&!a.judgment)}
+function storeDraft(v){editDraft=v}function submitQuestion(){const reason=isMember()?questionBlockReason(identity.id):'参加者として接続されていません';if(reason){refreshQuestionSendButton();return alert(reason)}let text=$('sharedInput')?.value.trim();if(!text)return alert('質問を入力してください');state.questions.push({round:state.round,cycle:state.teamCycle,id:identity.id,team:!individualRound()?myTeam():null,text,judgment:null,published:false,at:now()});editDraft='';if(individualRound()){state.questionOpen=false;state.questionTurn++}else{state.teamTurns[myTeam()]=(state.teamTurns[myTeam()]||0)+1;if(activeTeams().every(t=>qEntry().some(q=>q.team===t&&q.cycle===state.teamCycle))){state.questionOpen=false}}
+save();showSendToast('質問を送信しました（ホストの判定待ち）')}
+function submitAnswer(){if(!isMember()||state.phase!=='playing'||!entryAllowed(me()))return;if((individualRound()&&state.roundResults.some(r=>r.id===identity.id))||(!individualRound()&&doneTeam(myTeam())))return alert('すでに正解済みのため、予想は送信できません。');if(hasPendingAnswer(identity.id)){render();return alert('ホストの判定が終わるまで、次の回答は送信できません。')}if(answerAttempts(identity.id)>=MAX_ANSWER_ATTEMPTS){render();return alert('正解予想は1回戦につき3回までです。')}let text=$('sharedInput')?.value.trim();if(!text)return alert('予想を入力してください');freezeForAnswers();state.submissions.push({round:state.round,id:identity.id,team:!individualRound()?myTeam():null,text,judgment:null,at:now(),hint:individualRound()?state.hintCount:teamHint(myTeam())});editDraft='';save();showSendToast('正解の予想を送信しました（残り'+(MAX_ANSWER_ATTEMPTS-answerAttempts(identity.id))+'回・判定待ち）')}
+function teamHint(t){return qEntry().filter(q=>q.team===t&&q.published&&['はい','いいえ'].includes(q.judgment)).length}
+function hasFinishedGuessing(id){
+ // 判定待ちを含めた送信数で3回の上限を管理するが、
+ // 自動終了は最後の回答のホスト判定を待ってから行う。
+ const guesses=state.submissions.filter(a=>a.round===state.round&&a.id===id);
+ return guesses.length>=MAX_ANSWER_ATTEMPTS&&guesses.every(a=>!!a.judgment);
+}
+function allCorrect(){
+ if(state.phase!=='playing'||!state.members.length)return false;
+ if(individualRound()){
+  return eligibleMembers().length>0&&eligibleMembers().every(m=>state.roundResults.some(r=>r.id===m.id)||hasFinishedGuessing(m.id));
+ }
+ // 協力戦では、チーム正解または全員が3回使用済みで判定済みの場合に終了可能。
+ const ts=teamList();
+ return ts.length>0&&ts.every(t=>doneTeam(t)||teamMembers(t).filter(entryAllowed).every(m=>hasFinishedGuessing(m.id)));
+}
+function finishRound(automatic=false){
+ if(!host()||state.phase!=='playing')return;
+ if(!automatic&&!confirm('ゲームを終了して正解・順位・得点を確定しますか？'))return;
+ calcPoints();
+ state.history.push({round:state.round,answer:state.answer,results:structuredClone(state.roundResults),at:now(),automatic});
+ state.phase='finished';state.reveal={phase:'pending',startedAt:null,completedAt:null,visible:0,groups:buildRevealGroups()};state.reveal.total=state.reveal.groups.length;state.questionOpen=false;state.paused=false;state.answerHold=false;state.answerHoldRemaining=null;
+ save();
+}
+function judgeAnswer(id,at,j){if(!host())return;let a=state.submissions.find(x=>x.id===id&&x.at===at);if(!a||a.judgment)return;
+ a.judgment=j;a.judgedAt=now();
+ if(j==='正解'){
+  if(individualRound()){if(!state.roundResults.some(r=>r.id===id))state.roundResults.push({id,hint:a.hint,at:a.at})}
+  else if(!doneTeam(a.team)){state.completedTeams.push(a.team);state.roundResults.push({team:a.team,hint:a.hint,at:a.at});}
+ }
+ resumeAfterAnswers();
+ if(allCorrect()){finishRound(true);return}
+ save();
+}
+function judgeQuestion(id,at,j){if(!host()||pendingAnswers().length>0)return;let q=state.questions.find(x=>x.id===id&&x.at===at);if(!q||q.judgment)return;q.judgment=j;q.judgedAt=now();if(individualRound()){q.published=j!=='却下';if(q.published)q.publishedAt=now();if(['はい','いいえ'].includes(j))state.hintCount++;if(state.phase==='playing'&&!state.paused&&!state.answerHold&&!pendingAnswers().length&&!state.questionOpen&&activeMembers().length)startQuestionClock();}save()}
+function publishQuestions(){if(!host()||pendingAnswers().length>0||!canPublishTeamQuestions())return;let list=qEntry().filter(q=>q.cycle===state.teamCycle);if(!list.length)return;const releasedAt=now();list.forEach(q=>{q.published=q.judgment!=='却下';if(q.published)q.publishedAt=releasedAt;});state.teamCycle++;if(state.phase==='playing'&&!state.paused&&!state.answerHold&&!pendingAnswers().length&&activeTeams().length)startQuestionClock();else state.questionOpen=false;save()}
+function previewGameMode(mode){const teamSettings=$('teamModeSettings');if(teamSettings)teamSettings.hidden=mode==='individual';const help=$('modeHelp');if(help)help.textContent=mode==='individual'?'全回戦、全員が個別に質問・正解予想を行います。':'第1回戦はシークレットチーム戦、第2回戦から協力チーム戦です。'}
+function setQuestionTime(v){
+ if(!host())return;
+ const duration=Number(v);
+ if(![30,60,120].includes(duration))return;
+ // 進行中の質問は元の締切のまま。新しい設定は次の質問者から適用する。
+ if(state.phase==='playing'&&state.questionOpen&&!state.paused){
+  const remainingMs=Math.max(0,(state.questionTime||30)*1000-(now()-state.activeSince));
+  state.questionTime=duration;
+  state.activeSince=now()-(duration*1000-remainingMs);
+ }else if(state.phase==='playing'&&state.questionOpen&&state.paused){
+  state.questionTime=duration;
+ }else state.questionTime=duration;
+ save();
+}
+function beginQuestion(){if(!host()||state.phase!=='playing'||state.paused||state.answerHold||pendingAnswers().length||state.questionOpen)return;if(individualRound()&&!activeMembers().length)return;startQuestionClock();save()}
+function togglePause(){if(!host()||state.phase!=='playing')return;if(!state.paused){state.remaining=questionCountdown();state.paused=true}else{state.paused=false;if(!state.answerHold){state.activeSince=now()-(state.questionTime-(state.remaining??state.questionTime))*1000;state.remaining=null}}save()}
+function startRound(n){if(!host()||(state.phase==='finished'&&!rankRevealComplete()))return;if(state.survey?.phase==='open')return alert('振り返りアンケートの受付を終了してから次の回戦を開始してください');let answer=$('answerKey')?.value.trim();if(!answer)return alert('お題を入力してください');if(n===1){if(state.members.length<2)return alert('2人以上参加してください');state.gameMode=$('gameModeSetting')?.value==='individual'?'individual':'team';if(state.gameMode==='team'){state.teamCount=Number($('teams')?.value||4);assignTeams()}else{state.teams={};state.members.forEach(m=>m.active=true);state.teamTurns={};state.completedTeams=[]}}state.members.filter(m=>m.active).forEach(m=>m.eligibleFrom=n);state.round=n;state.phase='playing';state.answer=answer;state.questions=[];state.submissions=[];state.roundResults=[];state.hintCount=0;state.questionTurn=0;state.teamCycle=0;state.teamCycleSkipped={};state.teamTurns={};state.completedTeams=[];state.paused=false;state.questionOpen=false;state.answerHold=false;state.answerHoldRemaining=null;state.roundRevealed=false;state.reveal=null;state.survey=null;surveyDraftQuestion='';surveyDraftReason='';surveySending=false;save()}
+function calcPoints(){let n=eligibleMembers().length;if(individualRound()){let sorted=[...state.roundResults].sort((a,b)=>a.hint-b.hint||a.at-b.at);for(const r of sorted){r.rank=1+sorted.filter(z=>z.hint<r.hint).length;r.points=n-r.rank+1;let m=state.members.find(m=>m.id===r.id);if(m){m.score+=r.points;m.teamCycleScore=(m.teamCycleScore||0)+r.points}}let not=state.members.filter(m=>entryAllowed(m)&&!sorted.some(r=>r.id===m.id));let rank=sorted.length+1;for(let m of not){let p=Math.max(1,n-rank+1);state.roundResults.push({id:m.id,hint:null,rank,points:p,unanswered:true});m.score+=p;m.teamCycleScore=(m.teamCycleScore||0)+p}}else{let ts=teamList(),sorted=state.roundResults.sort((a,b)=>a.hint-b.hint||a.at-b.at);for(let t of ts){let r=sorted.find(x=>x.team===t);let rank=r?1+sorted.filter(x=>x.hint<r.hint).length:sorted.length+1;let p=Math.max(1,Math.ceil(n/Math.max(1,ts.length))*(ts.length-rank+1));if(!r){r={team:t,rank,points:p,unanswered:true};state.roundResults.push(r)}else{r.rank=rank;r.points=p}for(const m of teamMembers(t).filter(entryAllowed)){m.score+=p;m.teamCycleScore=(m.teamCycleScore||0)+p}}}}
+function endRound(){finishRound(false)}
+function reteam(){if(!host()||state.phase!=='finished'||!rankRevealComplete()||state.survey?.phase==='open'||state.gameMode==='individual')return;if(!confirm('チームを再編成しますか？ 個人累計得点は残り、チーム得点だけ0点になります。'))return;state.history.push({type:'reteam',at:now(),previousTeams:structuredClone(state.teams),previousTeamScores:teamScores()});state.members.forEach(m=>m.teamCycleScore=0);assignTeams();save()}
+// LOGIC QUEST v0.1.3 -- authoritative host, WebRTC data-channel first, RTDB fallback.
+// Run only on HTTPS (or localhost). Do not put the answer or moderation queues in Firebase.
+const NET = {ready:false,db:null,auth:null,uid:null,room:'',mode:'none',peers:new Map(),pc:null,dc:null,listenerOff:[],handled:new Set(),connecting:false,seq:0,waiting:false,remoteState:null,joining:false,hasLocalAction:false,lastError:'',firebaseConnected:null,lastHostSeenAt:0,lastHostPongAt:0,lastHeartbeatAt:0,roomActive:false,hostRoomRefs:[],hostInboxRefs:[],playerAnswerRef:null,playerAnswerCb:null,playerOutRef:null,playerOutCb:null,playerListenRoom:'',rtcRetryAt:0,rtcRetries:0,pendingAction:null,pendingSentAt:0,pendingTries:0,actionReplies:new Map(),pingAt:0};
+function netStatus(value){
+ const node=document.getElementById('conn');if(node)node.textContent=value;NET.mode=value;
+ const retry=$('networkRetryButton');if(retry){
+  const problem=/通信エラー|切断|再接続|SDK|設定が必要|失敗|オフライン/.test(value);
+  retry.classList.toggle('hidden',!problem);
+ }
+}
+function netTransportReady(){return NET.dc?.readyState==='open'||NET.firebaseConnected!==false&&NET.ready;}
+function netPlayerStatus(){
+ if(APP_ROLE!=='player'||!NET.room)return;
+ if(NET.lastHostSeenAt&&Date.now()-NET.lastHostSeenAt>48000)return netStatus('ホスト応答待ち・再接続中');
+ if(NET.dc?.readyState==='open')return netStatus('WebRTC接続中');
+ if(NET.firebaseConnected===false)return netStatus('通信切断・再接続待ち');
+ if(NET.joining&&!NET.remoteState)return netStatus('接続確認中…');
+ if(NET.lastHostSeenAt&&Date.now()-NET.lastHostSeenAt>60000)return netStatus('ホスト応答待ち・再接続中');
+ netStatus('Firebase代替通信中');
+}
+
+function networkDiagnosticHTML(){
+ if(!host())return '';
+ return `<section class="panel net-diagnostic" aria-label="通信診断"><div class="top"><h2>◇ 通信診断</h2><button class="outline net-retry-button" type="button" onclick="netManualReconnect()">接続を確認</button></div><div id="netDiagnosticContent"></div><p class="net-diagnostic-help">WebRTCがつながる参加者は直接通信します。切断した場合はFirebase代替通信を使い、WebRTCへの復帰も試行します。表示は最終応答から判定する目安です。</p></section>`;
+}
+function netPeerStatus(m){
+ if(!m.active)return ['offline','退出中'];
+ const peer=[...NET.peers.values()].filter(p=>p.memberId===m.id).sort((a,b)=>(b.lastSeen||0)-(a.lastSeen||0))[0];
+ if(!peer||!peer.lastSeen)return ['offline','切断中'];
+ const age=Date.now()-peer.lastSeen;
+ if(age>60000)return ['offline','切断中'];
+ if(age>38000)return ['reconnecting','再接続中'];
+ if(peer.dc?.readyState==='open'&&peer.lastTransport==='rtc')return ['rtc','WebRTC'];
+ if(peer.lastTransport==='rtc')return ['reconnecting','再接続中'];
+ return ['relay','Firebase代替'];
+}
+function netDiagRefresh(){
+ if(!host())return;
+ const el=$('netDiagnosticContent');if(!el)return;
+ const listBefore=el.querySelector('.net-diag-list');const previousScroll=listBefore?.scrollTop||0;
+ const members=state.members.filter(m=>m.active);
+ const rows=members.map(m=>({m,status:netPeerStatus(m)}));
+ const n=k=>rows.filter(x=>x.status[0]===k).length;
+ const stats=[['rtc','WebRTC'],['relay','Firebase'],['reconnecting','再接続中'],['offline','切断中']];
+ el.innerHTML=`<div class="net-diag-summary">${stats.map(([k,t])=>`<div class="net-diag-stat"><strong class="net-status-${k}">${n(k)}</strong><span>${t}</span></div>`).join('')}</div>${NET.ready?'<p class="muted">ホスト：接続済み / 参加者：'+members.length+'人</p>':'<p class="warn">ホストのFirebase接続を確認してください。</p>'}<div class="net-diag-list" role="list" aria-label="参加者ごとの通信状態">${rows.map(({m,status:[k,label]})=>`<div class="net-diag-person" role="listitem"><b>${esc(m.name)}</b><small class="net-status-${k}">${esc(label)}</small></div>`).join('')||'<p class="muted">参加者の接続待ちです。</p>'}</div>`;
+ const listAfter=el.querySelector('.net-diag-list');if(listAfter)listAfter.scrollTop=previousScroll;
+}
+function netManualReconnect(){
+ if(!NET.ready){netInit().catch(netError);return}
+ if(APP_ROLE==='host'){NET.roomActive=false;netHostOpen().catch(netError);return}
+ if(!NET.room){showSendToast('ルーム番号を入力して参加してください');return}
+ NET.rtcRetryAt=0;netPlayerConnect(NET.room,true).catch(netError);
+}
+function netSetFirebaseConnected(connected){
+ NET.firebaseConnected=connected;
+ if(APP_ROLE==='player'&&NET.room){netPlayerStatus();if(connected){netRetryPendingAction();}}
+ if(APP_ROLE==='host')netDiagRefresh();
+}
+
+function netError(e){NET.lastError=String(e?.message||e);console.error('[LOGIC QUEST network]',e);netStatus('通信エラー');}
+function netValidConfig(){let cfg=window.LOGIC_FIREBASE_CONFIG;return cfg&&cfg.apiKey&&!cfg.apiKey.includes('REPLACE_')&&cfg.databaseURL&&!cfg.databaseURL.includes('REPLACE_');}
+async function netInit(){
+ if(!netValidConfig()){netStatus('Firebase設定が必要');return;}
+ if(!window.firebase){netStatus('Firebase SDK 読込失敗');return;}
+ try{
+  if(!firebase.apps.length)firebase.initializeApp(window.LOGIC_FIREBASE_CONFIG);
+  NET.db=firebase.database();NET.auth=firebase.auth();NET.db.ref('.info/connected').on('value',snap=>netSetFirebaseConnected(snap.val()===true));
+  await NET.auth.signInAnonymously();NET.uid=NET.auth.currentUser.uid;NET.ready=true;try{const saved=JSON.parse(sessionStorage.getItem('logic-quest-pending-v117')||'null');if(saved?.packet?.nonce&&saved.room&&saved.room===JSON.parse(sessionStorage.getItem('logic-quest-net-v1')||'null')?.room){NET.pendingAction=saved.packet;NET.hasLocalAction=true}}catch{}
+  netStatus('通信準備完了');
+  if(APP_ROLE==='host'&&identity?.role==='host')await netHostOpen();
+  if(APP_ROLE==='player'){
+   const stored=JSON.parse(sessionStorage.getItem('logic-quest-net-v1')||'null');
+   if(stored?.room&&stored?.name) {NET.room=stored.room; NET.joining=true; await netPlayerConnect(stored.room);}
+  }
+ }catch(e){netError(e)}
+}
+function netRef(suffix=''){return NET.db.ref('games/logic-quest/rooms/'+NET.room+(suffix?'/'+suffix:''));}
+function netOnce(r){return r.once('value').then(x=>x.val());}
+function netPublicState(uid){
+ const playerId=NET.peers.get(uid)?.memberId;
+ const s=JSON.parse(JSON.stringify(state));
+ const revealLocked=state.phase==='finished'&&!!state.reveal&&state.reveal.phase!=='complete';
+ if(s.reveal){
+  const visible=Math.max(0,Number(state.reveal.visible)||0);
+  const published=(state.reveal.groups||[]).slice(0,visible);
+  // Never transmit unpublished groups in the client state, even though they exist on the host.
+  s.reveal={phase:state.reveal.phase,startedAt:state.reveal.startedAt,visible:published.length,total:state.reveal.total,groups:published};
+ }
+ s.survey=state.survey&&state.survey.round===state.round&&state.survey.phase!=='closed'&&state.phase==='finished'&&!revealLocked?{phase:state.survey.phase,round:state.survey.round,ownVoted:!!state.survey.votes?.[playerId]}:null;
+ s.answer=s.phase==='finished'&&!revealLocked?s.answer:'';
+ s.joinRequests=(s.joinRequests||[]).filter(r=>r.id===playerId).map(r=>({id:r.id,name:r.name,decision:r.decision}));
+ s.members=s.members.map(m=>{
+  const award=state.roundResults.find(r=>individualRound()?r.id===m.id:String(r.team)===String(state.teams[m.id]));
+  const contribution=revealLocked&&entryAllowed(m)?Number(award?.points||0):0;
+  return {id:m.id,name:m.name,score:m.score-contribution,teamCycleScore:(m.teamCycleScore||0)-contribution,active:m.active,eligibleFrom:m.eligibleFrom,resumeCode:m.id===playerId?m.resumeCode:undefined};
+ });
+ if(s.gameMode==='team'&&s.round<=1&&(s.phase!=='finished'||revealLocked))s.teams={};
+ if(s.phase!=='finished'){
+  if(s.gameMode==='team'&&s.round>=2){
+   const ownTeam=state.teams[playerId];
+   s.completedTeams=s.completedTeams.filter(t=>String(t)===String(ownTeam));
+   s.roundResults=s.roundResults.filter(r=>String(r.team)===String(ownTeam));
+  }else{
+   s.completedTeams=[];
+   s.roundResults=s.roundResults.filter(r=>r.id===playerId);
+  }
+ }
+ s.submissions=s.submissions.filter(a=>a.id===playerId||((s.gameMode==='individual'||s.round===1||a.team===state.teams[playerId])&&['不正解','惜しい'].includes(a.judgment))).map(a=>({round:a.round,id:a.id,team:a.team,text:a.text,judgment:a.judgment,at:a.at,judgedAt:a.judgedAt,hint:a.hint}));
+ // 進行中のチーム質問の送信有無だけを返す。本文や他チームの情報は公開しない。
+ s.teamQuestionSentCycle=s.teamCycle;
+ s.teamQuestionSentTeam=state.teams[playerId]??null;
+ s.teamQuestionSent=state.phase==='playing'&&!individualRound()&&state.questions.some(q=>q.round===state.round&&q.cycle===state.teamCycle&&q.team===state.teams[playerId]);
+ s.questions=s.questions.filter(q=>q.published&&q.judgment!=='却下'&&(s.gameMode==='individual'||s.round===1||q.team===state.teams[playerId])).map(({clientNonce,...question})=>question);
+ s.history=s.history.map(h=>h.round===state.round&&revealLocked?{round:h.round,at:h.at,automatic:h.automatic}:{...h});
+ if(revealLocked){
+  // All current-round records and completed teams stay host-only until the presentation ends.
+  s.roundResults=[];s.questions=[];s.submissions=[];s.completedTeams=[];
+ }
+ s.approvedNew=[];return s;
+}
+function netPacket(type,payload){return {type,payload,nonce:crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random(),at:Date.now()};}
+function netSendRaw(uid,type,payload){
+ const p=NET.peers.get(uid);let packet=netPacket(type,payload);
+ if(p?.dc?.readyState==='open'){
+  try{p.dc.send(JSON.stringify(packet));return Promise.resolve('webrtc')}catch(e){console.warn('WebRTC send failed',e)}
+ }
+ return netRef('outbox/'+uid).push(packet).then(()=> 'firebase');
+}
+function netBroadcast(){
+ if(APP_ROLE!=='host'||!NET.ready||!NET.room)return;
+ for(const uid of NET.peers.keys()){netSendRaw(uid,'state',netPublicState(uid)).catch(netError)}
+}
+function netSaveHost(){localStorage.setItem(KEY,JSON.stringify(state));netBroadcast()}
+function netHostStopListeners(){
+ for(const ref of NET.hostRoomRefs)try{ref.off()}catch{};
+ for(const ref of NET.hostInboxRefs)try{ref.off()}catch{};
+ NET.hostRoomRefs=[];NET.hostInboxRefs=[];NET.roomActive=false;
+}
+async function netHostOpen(){
+ if(!NET.ready)return;
+ if(NET.roomActive&&NET.room===state.room){netDiagRefresh();return}
+ netHostStopListeners();
+ if(NET.room&&NET.room!==state.room){for(const p of NET.peers.values())try{p.pc?.close()}catch{};NET.peers.clear()}
+ NET.room=state.room;
+ const ref=netRef('hostUid');const owner=await netOnce(ref);
+ if(owner&&owner!==NET.uid){netStatus('別のホストが所有するルーム');return;}
+ if(!owner)await ref.set(NET.uid);
+ await netRef('meta').set({open:true,version:'0.1.22',updated:Date.now()});
+ NET.roomActive=true;
+ const offerRef=netRef('offers');
+ offerRef.on('child_added',snap=>{if(!snap.val())return;netHostAccept(snap.key,snap.val()).catch(netError)});
+ offerRef.on('child_changed',snap=>{if(!snap.val())return;netHostAccept(snap.key,snap.val()).catch(netError)});
+ NET.hostRoomRefs.push(offerRef);
+ const inbox=netRef('inbox');
+ inbox.on('child_added',byUser=>{
+  const uid=byUser.key;
+  if(NET.hostInboxRefs.some(r=>r.toString()===byUser.ref.toString()))return;
+  NET.hostInboxRefs.push(byUser.ref);
+  byUser.ref.on('child_added',msg=>{const packet=msg.val();try{netHostMessage(uid,packet,'firebase')}finally{msg.ref.remove().catch(()=>{})}});
+ });
+ NET.hostRoomRefs.push(inbox);
+ netStatus('ホスト接続中（WebRTC優先）');netDiagRefresh();
+}
+function netWaitIce(pc){return new Promise(resolve=>{
+ if(pc.iceGatheringState==='complete')return resolve();
+ let done=false;const finish=()=>{if(done)return;done=true;pc.removeEventListener('icegatheringstatechange',check);clearTimeout(timeout);resolve()};
+ const check=()=>{if(pc.iceGatheringState==='complete')finish()};pc.addEventListener('icegatheringstatechange',check);
+ const timeout=setTimeout(finish,6500);
+})}
+async function netHostAccept(uid,desc){
+ if(!NET.ready||!NET.room||!desc?.sdp)return;
+ const existing=NET.peers.get(uid);
+ const offerId=String(desc.offerId||'');
+ if(existing?.pc&&existing.offerId===offerId&&offerId)return;
+ try{existing?.pc?.close()}catch{}
+ const peer={uid,memberId:existing?.memberId||null,pc:null,dc:null,offerId,lastSeen:existing?.lastSeen||0,lastTransport:existing?.lastTransport||'firebase'};
+ NET.peers.set(uid,peer);
+ const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});peer.pc=pc;
+ pc.onconnectionstatechange=()=>{if(NET.peers.get(uid)!==peer)return;netDiagRefresh()};
+ pc.ondatachannel=e=>{
+  peer.dc=e.channel;
+  peer.dc.onmessage=event=>{try{netHostMessage(uid,JSON.parse(event.data),'rtc')}catch(err){netError(err)}};
+  peer.dc.onopen=()=>{peer.lastSeen=Date.now();peer.lastTransport='rtc';netSendRaw(uid,'hello',{transport:'webrtc'});if(peer.memberId)netSendRaw(uid,'state',netPublicState(uid));netDiagRefresh()};
+  peer.dc.onclose=()=>netDiagRefresh();
+ };
+ try{
+  await pc.setRemoteDescription({type:desc.type,sdp:desc.sdp});
+  await pc.setLocalDescription(await pc.createAnswer());await netWaitIce(pc);
+  // Return the id of the exact offer; stale answers from past connections are ignored by clients.
+  await netRef('answers/'+uid).set({...pc.localDescription.toJSON(),offerId});
+ }catch(e){if(NET.peers.get(uid)===peer){peer.pc=null;peer.dc=null;netDiagRefresh()}try{pc.close()}catch{};throw e}
+}
+function netScheduleRtcRetry(){
+ NET.rtcRetries=Math.min(7,NET.rtcRetries+1);
+ NET.rtcRetryAt=Date.now()+Math.min(120000,20000*Math.pow(1.7,NET.rtcRetries-1));
+}
+function netPlayerAttachOutbox(room){
+ if(NET.playerOutRef&&NET.playerListenRoom!==room){
+  try{NET.playerOutRef.off('child_added',NET.playerOutCb)}catch{}
+  NET.playerOutRef=null;
+ }
+ if(NET.playerOutRef)return;
+ const out=netRef('outbox/'+NET.uid);
+ const callback=snap=>{netPlayerMessage(snap.val());snap.ref.remove().catch(()=>{})};
+ out.on('child_added',callback);
+ NET.playerOutRef=out;NET.playerOutCb=callback;NET.playerListenRoom=room;
+}
+async function netPlayerConnect(room,force=false){
+ if(!NET.ready||NET.connecting)return;
+ if(!force&&NET.dc?.readyState==='open')return;
+ if(!force&&Date.now()<NET.rtcRetryAt)return;
+ NET.connecting=true;NET.room=room;NET.rtcRetryAt=Date.now()+16000;
+ try{
+  const owner=await netOnce(netRef('hostUid'));
+  if(!owner)throw Error('このルーム番号は見つかりません');
+  netPlayerAttachOutbox(room);
+  if(NET.playerAnswerRef)try{NET.playerAnswerRef.off('value',NET.playerAnswerCb)}catch{}
+  if(NET.pc)try{NET.pc.close()}catch{}
+  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});NET.pc=pc;
+  const offerId='rq-'+(crypto.randomUUID?.()||rand()+rand());
+  const dc=pc.createDataChannel('logic-quest',{ordered:true});NET.dc=dc;
+  netStatus('WebRTC接続中…');
+  dc.onopen=()=>{if(NET.pc!==pc)return;NET.rtcRetryAt=0;NET.rtcRetries=0;NET.lastHostSeenAt=Date.now();netPlayerStatus();netPlayerHello();netRetryPendingAction(true)};
+  dc.onclose=()=>{if(NET.pc!==pc)return;netScheduleRtcRetry();netPlayerStatus();if(NET.firebaseConnected!==false)netPlayerHello()};
+  dc.onmessage=e=>{try{netPlayerMessage(JSON.parse(e.data))}catch(err){netError(err)}};
+  pc.onconnectionstatechange=()=>{
+   if(NET.pc!==pc)return;
+   if(['failed','closed'].includes(pc.connectionState)&&dc.readyState!=='open'){netScheduleRtcRetry();netPlayerStatus()}
+  };
+  const ans=netRef('answers/'+NET.uid);
+  const onAnswer=async snap=>{
+   const desc=snap.val();
+   if(!desc||desc.offerId!==offerId||NET.pc!==pc||pc.signalingState==='closed'||pc.remoteDescription)return;
+   try{await pc.setRemoteDescription({type:desc.type,sdp:desc.sdp})}catch(e){netError(e)}
+  };
+  NET.playerAnswerRef=ans;NET.playerAnswerCb=onAnswer;ans.on('value',onAnswer);
+  await pc.setLocalDescription(await pc.createOffer());await netWaitIce(pc);
+  if(NET.pc!==pc)return;
+  await netRef('offers/'+NET.uid).set({...pc.localDescription.toJSON(),offerId});
+  // Direct connection failure does not prevent fallback; avoid opening dozens of DB listeners.
+  setTimeout(()=>{
+   if(NET.room!==room||NET.pc!==pc||dc.readyState==='open')return;
+   netScheduleRtcRetry();netPlayerStatus();netPlayerHello();netRetryPendingAction();
+  },10000);
+ }catch(e){NET.lastError=String(e.message||e);netScheduleRtcRetry();netPlayerStatus();if(NET.firebaseConnected===false)netStatus('通信切断・再接続待ち');else if(!NET.remoteState)showSendToast(NET.lastError)}
+ finally{NET.connecting=false}
+}
+function netClearPendingAction(){
+ NET.pendingAction=null;NET.hasLocalAction=false;NET.pendingSentAt=0;NET.pendingTries=0;
+ sessionStorage.removeItem('logic-quest-pending-v117');
+}
+function netRetryPendingAction(force=false){
+ const packet=NET.pendingAction;
+ if(!packet||!NET.ready||!NET.room||!identity||identity.role!=='player')return;
+ if(!force&&Date.now()-NET.pendingSentAt<8500)return;
+ if(!netTransportReady())return;
+ NET.pendingSentAt=Date.now();NET.pendingTries++;
+ netSendPlayer(packet.type,packet.payload,packet).catch(e=>{
+  NET.lastError=String(e?.message||e);
+  netPlayerStatus();
+ });
+}
+function netQueueAction(type,payload){
+ if(!netTransportReady()){showSendToast('通信が切れています。再接続してから送信してください');netPlayerStatus();return false}
+ if(NET.pendingAction)return false;
+ const packet=netPacket(type,payload);
+ NET.pendingAction=packet;NET.hasLocalAction=true;NET.pendingSentAt=0;NET.pendingTries=0;
+ sessionStorage.setItem('logic-quest-pending-v117',JSON.stringify({room:NET.room,packet}));
+ netRetryPendingAction(true);
+ return true;
+}
+function netPlayerMessage(packet){
+ if(!packet)return;
+ if(packet.type==='ping'){
+  NET.lastHostSeenAt=Date.now();
+  netSendPlayer('pong',{time:packet.payload?.time||Date.now()}).catch(()=>{});
+  netPlayerStatus();return;
+ }
+ if(packet.type==='pong'){NET.lastHostSeenAt=Date.now();NET.lastHostPongAt=Date.now();netPlayerStatus();return}
+ if(packet.nonce&&NET.handled.has(packet.nonce))return;
+ if(packet.nonce){NET.handled.add(packet.nonce);if(NET.handled.size>2500)NET.handled.clear()}
+ NET.lastHostSeenAt=Date.now();
+ if(packet.type==='hello'){netPlayerStatus();netPlayerHello();return}
+ if(packet.type==='surveyAck'){
+  surveySending=false;
+  if(packet.payload?.ok){surveyDraftQuestion='';surveyDraftReason='';showSendToast('振り返りアンケートに回答しました');}
+  else alert(packet.payload?.message||'アンケートに回答できませんでした');
+  render();return;
+ }
+ if(packet.type==='ack'){
+  if(packet.payload?.actionId&&NET.pendingAction?.nonce!==packet.payload.actionId)return;
+  netClearPendingAction();
+  if(['question','answer'].includes(packet.payload?.kind)){
+   editDraft='';showSendToast(packet.payload.kind==='question'?'質問を受け付けました（判定待ち）':'正解予想を受け付けました（判定待ち）');
+  }
+  netPlayerStatus();render();return;
+ }
+ if(packet.type==='error'){
+  if(packet.payload?.actionId&&NET.pendingAction?.nonce!==packet.payload.actionId)return;
+  netClearPendingAction();NET.questionAwaiting=null;
+  alert(packet.payload?.message||'操作できません');netPlayerStatus();render();return;
+ }
+ if(packet.type==='joined'){
+  identity={role:packet.payload.status==='pending'?'request':'player',id:packet.payload.id};
+  sessionStorage.setItem(SELF,JSON.stringify(identity));
+  NET.joining=false;NET.hasLocalAction=!!NET.pendingAction;screen='game';netPlayerStatus();render();
+  if(identity.role==='player')netRetryPendingAction(true);
+  return;
+ }
+ if(packet.type==='state'){
+  NET.remoteState=packet.payload;state=packet.payload;if(state.survey?.ownVoted)surveySending=false;
+  if(NET.questionAwaiting&&(NET.questionAwaiting.room!==state.room||NET.questionAwaiting.round!==state.round||NET.questionAwaiting.cycle!==state.teamCycle))NET.questionAwaiting=null;
+  const m=state.members.find(x=>x.id===identity?.id);
+  if(identity?.role==='request'&&m){identity={role:'player',id:m.id};sessionStorage.setItem(SELF,JSON.stringify(identity))}
+  if(identity?.role==='player'&&m?.active){screen='game';const item=JSON.parse(sessionStorage.getItem('logic-quest-net-v1')||'null');if(item&&m.resumeCode){item.code=m.resumeCode;item.restore=true;sessionStorage.setItem('logic-quest-net-v1',JSON.stringify(item))}}
+  netPlayerStatus();render();
+ }
+}
+function netSendPlayer(type,payload,originalPacket=null){
+ if(!NET.ready||!NET.room)return Promise.reject(Error('通信準備中'));
+ const packet=originalPacket||netPacket(type,payload);
+ if(NET.dc?.readyState==='open')try{NET.dc.send(JSON.stringify(packet));return Promise.resolve('webrtc')}catch(e){console.warn(e)}
+ if(NET.firebaseConnected===false)return Promise.reject(Error('Firebaseがオフラインです'));
+ return netRef('inbox/'+NET.uid).push(packet).then(()=> 'firebase');
+}
+function netHeartbeat(){
+ if(!NET.ready||!NET.room)return;
+ const t=Date.now();
+ if(APP_ROLE==='host'&&host()){
+  for(const [uid,peer] of NET.peers){
+   if(peer.dc?.readyState==='open'&&peer.memberId&&t-(peer.lastPingAt||0)>14000){
+    peer.lastPingAt=t;netSendRaw(uid,'ping',{time:t}).catch(()=>{});
+   }
+  }
+  netDiagRefresh();return;
+ }
+ if(APP_ROLE!=='player'||!sessionStorage.getItem('logic-quest-net-v1'))return;
+ if(NET.dc?.readyState==='open'&&NET.lastHostSeenAt&&t-NET.lastHostSeenAt>48000){
+  // A half-open data channel can remain 'open' after Wi-Fi changes. Prefer a fresh negotiation.
+  try{NET.pc?.close()}catch{};NET.dc=null;netScheduleRtcRetry();
+  if(NET.firebaseConnected!==false)netPlayerHello();
+ }
+ if(NET.dc?.readyState==='open'){
+  // Host sends RTC heartbeat; only answer it over the same channel.
+ }else{
+  if(NET.firebaseConnected!==false&&t-NET.lastHeartbeatAt>24000){
+   NET.lastHeartbeatAt=t;
+   netSendPlayer('ping',{time:t}).catch(()=>{});
+  }
+  if(!NET.connecting&&t>=NET.rtcRetryAt){netPlayerConnect(NET.room).catch(()=>{})}
+ }
+ netRetryPendingAction();netPlayerStatus();
+}
+setInterval(netHeartbeat,6000);
+function netPlayerHello(){
+ if(!NET.room||!NET.ready)return;
+ const stored=JSON.parse(sessionStorage.getItem('logic-quest-net-v1')||'null');
+ if(stored?.room===NET.room&&stored.name){netSendPlayer(stored.restore?'resume':'join',{name:stored.name,code:stored.code||'',rejoin:true}).catch(netError)}
+}
+function netFail(uid,message){netSendRaw(uid,'error',{message}).catch(netError)}
+function netActionReply(uid,packet,type,payload){
+ const message={...payload,actionId:packet.nonce};
+ const key=uid+'|'+packet.nonce;
+ NET.actionReplies.set(key,{type,payload:message});
+ if(NET.actionReplies.size>1500){const first=NET.actionReplies.keys().next().value;NET.actionReplies.delete(first)}
+ netSendRaw(uid,type,message).catch(netError);
+}
+function netActionFail(uid,packet,message){netActionReply(uid,packet,'error',{message})}
+function netStoredAction(uid,packet){
+ if(!packet?.nonce)return false;
+ const memberId=NET.peers.get(uid)?.memberId;
+ if(!memberId)return false;
+ const rows=packet.type==='question'?state.questions:packet.type==='answer'?state.submissions:[];
+ return rows.some(x=>x.id===memberId&&x.clientNonce===packet.nonce);
+}
+function netHostMessage(uid,packet,transport='firebase'){
+ if(!packet||!['join','resume','question','answer','leave','sync','ping','pong','surveyVote'].includes(packet.type))return;
+ const peer=NET.peers.get(uid)||{uid,pc:null,dc:null,memberId:null};NET.peers.set(uid,peer);
+ peer.lastSeen=Date.now();peer.lastTransport=transport;
+ if(packet.type==='ping'){netSendRaw(uid,'pong',{time:packet.payload?.time||Date.now()}).catch(()=>{});return}
+ if(packet.type==='pong'){peer.rtt=Math.max(0,Date.now()-Number(packet.payload?.time||Date.now()));return}
+ const key=uid+'|'+packet.nonce;
+ if(packet.nonce&&NET.actionReplies.has(key)){
+  const previous=NET.actionReplies.get(key);
+  netSendRaw(uid,previous.type,previous.payload).catch(()=>{});return;
+ }
+ if(['question','answer'].includes(packet.type)&&netStoredAction(uid,packet)){
+  netActionReply(uid,packet,'ack',{kind:packet.type});return;
+ }
+ if(packet.nonce&&NET.handled.has(uid+packet.nonce))return;
+ if(packet.nonce){NET.handled.add(uid+packet.nonce);if(NET.handled.size>4500)NET.handled.clear()}
+ const x=packet.payload||{};
+ if(packet.type==='join'||packet.type==='resume'){
+  let name=String(x.name||'').trim().slice(0,24),code=String(x.code||'').trim().toUpperCase();
+  if(!name)return netFail(uid,'表示名を入力してください');
+  let m=state.members.find(z=>z.name===name);
+  if(m){if(!((x.code&&m.resumeCode===code)||(peer.memberId===m.id))){return netFail(uid,'この表示名は使用中です。復帰コードで戻ってください')}
+   peer.memberId=m.id;
+   if(!m.active){if(!state.joinRequests.some(r=>r.restoreId===m.id&&!r.decision))state.joinRequests.push({id:uid,restoreId:m.id,name:m.name,at:Date.now(),decision:null});}
+   netSendRaw(uid,'joined',{id:m.id,status:m.active?'active':'pending'});save();return;
+  }
+  if(packet.type==='resume')return netFail(uid,'復帰する参加者が見つかりません');
+  if(state.members.length>=40||activeMembers().length>=40)return netFail(uid,'定員40人に達しています');
+  if((state.joinRequests||[]).some(r=>r.id===uid&&!r.decision))return netSendRaw(uid,'joined',{id:uid,status:'pending'});
+  const member={id:uid,name,score:0,teamCycleScore:0,active:state.phase==='lobby',joined:Date.now(),resumeCode:rand()+rand()};
+  peer.memberId=uid;
+  if(state.phase==='lobby'){state.members.push(member);netSendRaw(uid,'joined',{id:uid,status:'active'});save();return}
+  state.joinRequests.push({id:uid,name,code:member.resumeCode,at:Date.now(),decision:null});
+  netSendRaw(uid,'joined',{id:uid,status:'pending'});save();return;
+ }
+ const mid=peer.memberId,m=state.members.find(p=>p.id===mid);
+ if(packet.type==='sync'){if(mid)netSendRaw(uid,'state',netPublicState(uid));return}
+ if(!m||!m.active)return ['question','answer'].includes(packet.type)?netActionFail(uid,packet,'参加者登録または復帰が必要です'):netFail(uid,'参加者登録または復帰が必要です');
+ if(packet.type==='surveyVote'){
+  const key=String(x.key||'').slice(0,130),reason=String(x.reason||'').slice(0,20);
+  const error=surveyValidVote(mid,key,reason);
+  if(error){netSendRaw(uid,'surveyAck',{ok:false,message:error}).catch(()=>{});return}
+  state.survey.votes[mid]={key,reason,at:now()};save();
+  netSendRaw(uid,'surveyAck',{ok:true}).catch(()=>{});return;
+ }
+ if(packet.type==='leave'){m.active=false;save();return}
+ if(packet.type==='question'){
+  const text=String(x.text||'').trim().slice(0,300);
+  if(!text)return netActionFail(uid,packet,'質問文を入力してください');
+  if(x.round!=null&&Number(x.round)!==state.round||x.cycle!=null&&Number(x.cycle)!==state.teamCycle)return netActionFail(uid,packet,'質問順が更新されました。現在の画面で送信し直してください');
+  const block=questionBlockReason(mid);
+  if(block)return netActionFail(uid,packet,block);
+  state.questions.push({round:state.round,cycle:state.teamCycle,id:mid,team:!individualRound()?teamId(mid):null,text,judgment:null,published:false,at:Date.now(),clientNonce:packet.nonce});
+  if(individualRound()){state.questionOpen=false;state.questionTurn++}
+  else{state.teamTurns[teamId(mid)]=(state.teamTurns[teamId(mid)]||0)+1;if(activeTeams().every(t=>qEntry().some(q=>q.team===t&&q.cycle===state.teamCycle)))state.questionOpen=false}
+  save();netActionReply(uid,packet,'ack',{kind:'question'});return;
+ }
+ if(packet.type==='answer'){
+  const text=String(x.text||'').trim().slice(0,300),t=teamId(mid);
+  if((x.round!=null&&Number(x.round)!==state.round))return netActionFail(uid,packet,'ラウンドが更新されました。現在の画面で送信し直してください');
+  if(!text||state.phase!=='playing'||!entryAllowed(m)||hasPendingAnswer(mid)||answerAttempts(mid)>=3||state.roundResults.some(r=>r.id===mid)||(!individualRound()&&doneTeam(t)))return netActionFail(uid,packet,'回答権がありません（判定待ち・回数上限など）');
+  freezeForAnswers();state.submissions.push({round:state.round,id:mid,team:!individualRound()?t:null,text,judgment:null,at:Date.now(),hint:individualRound()?state.hintCount:teamHint(t),clientNonce:packet.nonce});save();netActionReply(uid,packet,'ack',{kind:'answer'});return;
+ }
+}
+// Store the unmodified local/host actions before player network overrides.
+const ORIGINAL_ACTIONS={ensure,save,menu,joinRole,resumeMember,submitQuestion,submitAnswer,goHome};
+let hiddenHostClicks=0,hiddenHostLast=0;
+function tapHostGesture(){
+ if(APP_ROLE==='host')return;
+ const t=Date.now();hiddenHostClicks=t-hiddenHostLast>2200?1:hiddenHostClicks+1;hiddenHostLast=t;
+ if(hiddenHostClicks>=7){hiddenHostClicks=0;showHostEntry()}
+}
+function showHostEntry(){
+ const existing=document.getElementById('hostEntryOverlay');if(existing)existing.remove();
+ const node=document.createElement('div');node.id='hostEntryOverlay';node.className='correct-popover';
+ node.innerHTML=`<div class="correct-popover-card" style="border-color:#8bb6ee"><h2 style="color:#d8eaff">先生用モード</h2><p>ホスト用画面を開きます。先生専用の端末で使用してください。<br><small>この隠し操作は認証ではありません。Firebase側でもホスト権限を保護する必要があります。</small></p><button onclick="enterHostMode()">ホストモードへ</button><button class="outline" style="margin-top:8px" onclick="document.getElementById('hostEntryOverlay').remove()">キャンセル</button></div>`;
+ document.body.appendChild(node);
+}
+function enterHostMode(){
+ if(identity?.role==='player'||identity?.role==='request'||NET.joining){alert('参加中はホストモードに切り替えられません。先生用の別タブで開いてください。');return;}
+ document.getElementById('hostEntryOverlay')?.remove();
+ if(NET.pc){try{NET.pc.close()}catch(e){}}NET.pc=null;NET.dc=null;NET.remoteState=null;
+ APP_ROLE='host';
+ Object.entries(ORIGINAL_ACTIONS).forEach(([key,fn])=>{window[key]=fn});
+ window.menu=function(){let current=load();return `<div class="entry-stage"><section class="entry-showcase" aria-label="ホストモード"><div class="entry-kicker">THE ART OF DEDUCTION</div><div class="entry-sigil" aria-hidden="true"><span>◇</span></div><h1 onclick="tapHostGesture()" title="LOGIC QUEST" style="cursor:pointer;user-select:none">LOGIC QUEST</h1><p class="entry-subtitle">HOST CONTROL</p><div class="entry-divider"></div><p class="entry-blurb">問いを見届け、推理を導く。<br>ゲームを進行する先生専用画面。</p><div class="entry-foot">GAME MASTER</div></section><section class="entry-form"><div class="form-kicker">GAME MASTER</div><h2>ホストモード</h2><p class="entry-description">ルームを作成して参加者を招待します。定員はホストを含めて40人です。</p><button class="entry-submit" onclick="createRoom()">新しいルームを作成　→</button>${current?.room?`<div class="entry-rule">または</div><button class="entry-restore-trigger" onclick="joinRole('host');if(NET.ready)netHostOpen().catch(netError)">現在のルームを開く</button>`:''}<p class="entry-connection"><span class="entry-connection-dot"></span>WebRTC優先・Firebase代替通信</p></section></div><p class="entry-legal">LOGIC QUEST ・ HOST MODE</p>`};
+ // Synchronize the authoritative host state with already connected peers.
+ window.createRoom=function(){state=initial();identity={role:'host',id:'host'};sessionStorage.setItem(SELF,JSON.stringify(identity));screen='game';save();if(NET.ready)netHostOpen().catch(netError)};
+ window.save=function(){state.serial=(state.serial||0)+1;localStorage.setItem(KEY,JSON.stringify(state));channel?.postMessage('updated');if(NET.room===state.room)netBroadcast();render()};
+ identity=null;sessionStorage.removeItem(SELF);screen='home';
+ ensure();render();
+}
+// Client-side operations become commands. The authoritative game engine runs on the host.
+if(APP_ROLE==='player'){
+ ensure=function(){if(NET.remoteState)state=NET.remoteState;else state=state||initial()};
+ save=function(){render()};
+ menu=function(){return `<div class="entry-stage">
+ <section class="entry-showcase" aria-label="LOGIC QUEST ゲームタイトル">
+   <div class="entry-kicker">THE ART OF DEDUCTION</div>
+   <div class="entry-sigil" aria-hidden="true"><span>◇</span></div>
+   <h1 onclick="tapHostGesture()" title="LOGIC QUEST" style="cursor:pointer;user-select:none">LOGIC QUEST</h1><p class="entry-subtitle">ロジック・クエスト</p>
+   <div class="entry-divider"></div>
+   <p class="entry-blurb">一つの問いから、真実へ。<br>仲間と推理を重ね、隠された答えを導き出せ。</p>
+   <div class="entry-foot">ASK · DEDUCE · DISCOVER</div>
+ </section>
+ <section class="entry-form" aria-label="ルーム参加">
+   <div class="form-kicker">ENTER THE GAME</div><h2>ゲームに参加する</h2>
+   <p class="entry-description">先生から伝えられたルーム番号を入力してください。</p>
+   <label for="roomNumber">ルーム番号</label><input id="roomNumber" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="000000" value="${esc(NET.room)}">
+   <div class="entry-section"><label for="joinName">表示名</label><input id="joinName" maxlength="24" autocomplete="nickname" placeholder="名前を入力">
+   <button class="entry-submit" onclick="joinRole('player')">ルームに参加する　→</button></div>
+   <div class="entry-rule">または</div>
+   <button id="showResumeButton" class="entry-restore-trigger" aria-expanded="false" aria-controls="restoreEntry" onclick="toggleRestoreEntry()">以前の参加者として復帰する　⌄</button>
+   <div id="restoreEntry" class="restore-entry" hidden>
+     <h3>以前の参加記録に戻る</h3><p class="entry-description">前回の名前と復帰コードを入力してください。</p>
+     <label for="resumeName">以前の表示名</label><input id="resumeName" maxlength="24" placeholder="登録した名前" autocomplete="off">
+     <label for="resumeCode">復帰コード</label><input id="resumeCode" maxlength="64" placeholder="復帰コードを入力" autocomplete="off" autocapitalize="characters" spellcheck="false">
+     <button class="entry-submit" onclick="resumeMember()">元の参加者として復帰　→</button>
+   </div>
+   <p class="entry-connection"><span class="entry-connection-dot" aria-hidden="true"></span>WebRTC優先・接続できない場合はFirebaseで通信</p>
+ </section>
+ </div><p class="entry-legal">LOGIC QUEST ・ 個人戦 / チーム戦</p>`};
+ joinRole=function(){netJoin(false)};
+ resumeMember=function(){netJoin(true)};
+ submitQuestion=function(){
+  if(NET.hasLocalAction){refreshQuestionSendButton();return}
+  const reason=isMember()?questionBlockReason(identity.id):'参加者として接続されていません';
+  if(reason){refreshQuestionSendButton();return alert(reason)}
+  const text=$('sharedInput')?.value.trim();if(!text){refreshQuestionSendButton();return alert('質問文を入力してください')}
+  if(!netQueueAction('question',{text,round:state.round,cycle:state.teamCycle}))return;
+  NET.questionAwaiting=individualRound()?null:{room:state.room,round:state.round,cycle:state.teamCycle,team:myTeam()};
+  refreshQuestionSendButton();showSendToast('質問を送信しています（受付確認待ち）')
+ };
+ submitAnswer=function(){if(!isMember()||state.phase!=='playing'||!entryAllowed(me())||NET.hasLocalAction||hasPendingAnswer(identity.id)||answerAttempts(identity.id)>=3)return;let text=$('sharedInput')?.value.trim();if(!text)return;if(netQueueAction('answer',{text,round:state.round})){showSendToast('正解予想を送信しています（受付確認待ち）');render()}};
+ goHome=function(){closePlayerInfo();screen='home';render()};
+}
+// QR招待URLの room パラメータを参加フォームに反映するだけで、本人確認や参加承認は省略しない。
+const QUEST_INVITED_ROOM=(()=>{try{const code=new URLSearchParams(location.search).get('room')||'';return /^\d{6}$/.test(code)?code:'';}catch{return '';}})();
+if(APP_ROLE==='player'&&QUEST_INVITED_ROOM){NET.room=QUEST_INVITED_ROOM;}
+
+// A QR is generated locally in the browser using qrcode-generator, lazily loaded from CDN.
+// The actual game remains one HTML file; no Firebase reads/writes are made to render the invitation.
+let questInviteLibraryPromise=null;
+function questInviteUrl(){
+ const u=new URL(location.href);
+ u.hash='';u.searchParams.delete('role');u.searchParams.delete('host');u.searchParams.set('room',String(state.room));
+ return u.toString();
+}
+function questInviteClose(){document.getElementById('questInviteOverlay')?.classList.add('hidden')}
+function questInviteLibrary(){
+ if(typeof window.qrcode==='function')return Promise.resolve();
+ if(questInviteLibraryPromise)return questInviteLibraryPromise;
+ questInviteLibraryPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+  script.async=true;script.onload=()=>typeof window.qrcode==='function'?resolve():reject(Error('QR生成ライブラリを読み込めません'));
+  script.onerror=()=>reject(Error('QR生成ライブラリを読み込めません（ネット接続を確認してください）'));
+  document.head.appendChild(script);
+ }).catch(e=>{questInviteLibraryPromise=null;throw e});
+ return questInviteLibraryPromise;
+}
+function questInviteDrawQR(text){
+ const qr=window.qrcode(0,'M');qr.addData(text,'Byte');qr.make();
+ const count=qr.getModuleCount(),margin=4,size=count+margin*2;
+ const ns='http://www.w3.org/2000/svg';const svg=document.createElementNS(ns,'svg');
+ svg.setAttribute('viewBox',`0 0 ${size} ${size}`);svg.setAttribute('role','img');svg.setAttribute('aria-label','ルーム参加用QRコード');
+ const background=document.createElementNS(ns,'rect');background.setAttribute('width',size);background.setAttribute('height',size);background.setAttribute('fill','#fff');svg.appendChild(background);
+ let path='';for(let r=0;r<count;r++)for(let c=0;c<count;c++)if(qr.isDark(r,c))path+=`M${c+margin},${r+margin}h1v1h-1z`;
+ const blocks=document.createElementNS(ns,'path');blocks.setAttribute('d',path);blocks.setAttribute('fill','#111');svg.appendChild(blocks);
+ const el=document.getElementById('questInviteQr');if(el)el.replaceChildren(svg);
+}
+async function questInviteOpen(){
+ if(!host()||!state||!/^\d{6}$/.test(String(state.room)))return;
+ const url=questInviteUrl();
+ document.getElementById('questInviteOverlay')?.classList.remove('hidden');
+ document.getElementById('questInviteRoom').textContent=state.room;
+ document.getElementById('questInviteUrl').value=url;
+ const box=document.getElementById('questInviteQr'),status=document.getElementById('questInviteStatus');
+ box.textContent='QRコードを生成しています…';
+ if(!/^https?:$/.test(new URL(url).protocol)){
+  box.textContent='ローカルファイルでは他の端末から開けません。GitHub Pagesに公開するとQRを利用できます。';
+  status.textContent='GitHub PagesにアップロードしたHTMLから開いてください。';return;
+ }
+ if(!NET.ready||NET.room!==state.room){
+  box.textContent='通信ルームの準備中です。';status.textContent='Firebase接続準備完了後、いったん閉じてもう一度開いてください。';return;
+ }
+ status.textContent='読み取れない場合はリンクをコピーして送ってください。';
+ try{await questInviteLibrary();
+  if(document.getElementById('questInviteOverlay')?.classList.contains('hidden')||state.room!==document.getElementById('questInviteRoom').textContent)return;
+  questInviteDrawQR(url);
+ }catch(e){box.textContent=String(e.message||e)+'。参加用リンクはそのまま使えます。'}
+}
+async function questInviteCopy(){
+ const text=document.getElementById('questInviteUrl')?.value||'';
+ const output=document.getElementById('questInviteStatus');if(!text)return;
+ try{await navigator.clipboard.writeText(text);output.textContent='参加用リンクをコピーしました。';}
+ catch{const input=document.getElementById('questInviteUrl');input.focus();input.select();output.textContent='リンクを選択しました。Ctrl+Cでコピーしてください。';}
+}
+function netJoin(restore){
+ if(!NET.ready)return alert('Firebase接続設定が必要です');
+ const room=String($('roomNumber')?.value||NET.room).trim();
+ const name=String($(restore?'resumeName':'joinName')?.value||'').trim();const code=String($('resumeCode')?.value||'').trim();
+ if(!/^\d{6}$/.test(room)||!name||restore&&!code)return alert('6桁ルーム番号・表示名'+(restore?'・復帰コード':'')+'を入力してください');
+ if(NET.room&&NET.room!==room){netClearPendingAction();NET.remoteState=null;NET.handled.clear();}
+ NET.joining=true;NET.room=room;NET.hasLocalAction=!!NET.pendingAction;NET.questionAwaiting=null;NET.rtcRetryAt=0;
+ sessionStorage.setItem('logic-quest-net-v1',JSON.stringify({room,name,restore,code}));
+ screen='home';netPlayerConnect(room,true);
+}
+
+
+// --- v0.1.20 isolated host-only test lab (no localStorage or Firebase writes) ---
+const SIM={data:null,tests:[],log:[],wave:0,questionCycles:0,revealTimer:null,active:false,totalChecks:0,totalFailures:0};
+function simLabOpen(){
+ if(!host())return;
+ SIM.active=true;
+ $('simLabOverlay')?.classList.remove('hidden');
+ simLabChangeMode();simLabDraw();
+}
+function simLabClose(){
+ if(SIM.revealTimer){clearInterval(SIM.revealTimer);SIM.revealTimer=null}
+ SIM.active=false;$('simLabOverlay')?.classList.add('hidden');
+}
+function simLabChangeMode(){
+ const t=$('simLabMode')?.value;
+ if($('simLabTeams'))$('simLabTeams').disabled=t==='individual';
+}
+// Reuse the production game-rule functions with a temporary in-memory state;
+// never invoke save(), netHostMessage(), netBroadcast(), or localStorage here.
+function simWithState(fn){
+ if(!SIM.data)throw Error('テスト参加者を先に生成してください');
+ const actual=state;
+ try{state=SIM.data;return fn()}finally{state=actual}
+}
+function simAssert(ok,label){SIM.totalChecks++;if(!ok)SIM.totalFailures++;SIM.tests.push({ok:!!ok,label});if(SIM.tests.length>60)SIM.tests.shift();return !!ok}
+function simLog(s){SIM.log.unshift(new Date().toLocaleTimeString('ja-JP')+'　'+s);SIM.log.length=Math.min(32,SIM.log.length)}
+function simLabCreate(){
+ if(!host()||!SIM.active)return;
+ if(SIM.revealTimer){clearInterval(SIM.revealTimer);SIM.revealTimer=null}
+ const count=Math.max(2,Math.min(39,Number($('simLabCount')?.value)||39));
+ const mode=$('simLabMode')?.value||'team';
+ const teamCount=Math.max(2,Math.min(count,Number($('simLabTeams')?.value)||4));
+ const qtime=Number($('simLabTime')?.value)||30;
+ const st=initial();st.room='SIMULATION-ONLY';st.phase='playing';st.round=mode==='team'?2:1;
+ st.gameMode=mode==='individual'?'individual':'team';st.teamCount=teamCount;st.questionTime=qtime;
+ st.answer='テストの正解';st.members=Array.from({length:count},(_,i)=>({id:'sim-'+String(i+1).padStart(3,'0'),name:'模擬生徒'+String(i+1).padStart(2,'0'),score:0,teamCycleScore:0,active:true,eligibleFrom:st.round,joined:now()}));
+ SIM.data=st;SIM.tests=[];SIM.log=[];SIM.wave=0;SIM.questionCycles=0;SIM.totalChecks=0;SIM.totalFailures=0;
+ simWithState(()=>{
+  if(mode!=='individual')assignTeams();
+  startQuestionClock();
+  simAssert(activeMembers().length===count,'仮想生徒'+count+'人を生成');
+  simAssert(new Set(state.members.map(x=>x.id)).size===count,'参加者IDに重複がない');
+  if(mode!=='individual'){
+   const sizes=teamList().map(t=>teamMembers(t).length);
+   simAssert(Math.max(...sizes)-Math.min(...sizes)<=1,'チーム人数差が1人以内');
+   simAssert(teamList().length===teamCount,'指定チーム数に分かれる');
+  }
+ });
+ simLog(count+'人の'+(mode==='team'?'協力チーム戦':mode==='secret'?'秘密チーム第1回戦':'個人戦')+'を開始');
+ simLabDraw();
+}
+function simLabQuestion(skipDraw=false){
+ if(!host()||!SIM.data)return;
+ simWithState(()=>{
+  if(state.phase!=='playing'||state.answerHold||pendingAnswers().length){simLog('質問受付不可：ラウンド終了または回答判定待ち');return}
+  if(!state.questionOpen)startQuestionClock();
+  let done=0;const cycle=state.teamCycle;
+  if(individualRound()){
+   const people=eligibleMembers();let m=people[state.questionTurn%people.length];
+   const can=questionBlockReason(m.id)==='';
+   simAssert(can,'質問担当者だけが送信可能');
+   if(!can)return;
+   const at=now()+SIM.questionCycles;
+   state.questions.push({round:state.round,cycle,id:m.id,team:null,text:'模擬質問 '+(SIM.questionCycles+1),judgment:null,published:false,at});
+   state.questionTurn++;state.questionOpen=false;
+   simAssert(questionBlockReason(m.id)!=='','送信済みの同じ質問は再送できない');
+   let q=state.questions.at(-1);q.judgment=SIM.questionCycles%4===3?'わからない':'はい';q.judgedAt=now();q.published=true;q.publishedAt=now();
+   if(q.judgment==='はい')state.hintCount++;
+   if(eligibleMembers().length)startQuestionClock();done=1;
+  }else{
+   const ts=[...activeTeams()];
+   for(const t of ts){
+    const members=teamMembers(t).filter(entryAllowed);
+    const sender=members[(state.teamTurns[t]||0)%members.length];
+    const can=questionBlockReason(sender.id)==='';
+    simAssert(can,'チーム'+t+'の質問担当者を認識');
+    if(!can)continue;
+    state.questions.push({round:state.round,cycle,team:t,id:sender.id,text:'チーム'+t+'の模擬質問 '+(SIM.questionCycles+1),judgment:null,published:false,at:now()+done});
+    state.teamTurns[t]=(state.teamTurns[t]||0)+1;
+    simAssert(teamQuestionAwaiting(sender.id)&&questionBlockReason(sender.id)!=='','チーム'+t+'の質問送信後は判定待ちで再送不可');
+    done++;
+   }
+   if(done){state.questionOpen=false;const released=now();
+    for(const q of state.questions.filter(q=>q.round===state.round&&q.cycle===cycle)){
+     q.judgment=q.team%4===0?'わからない':q.team%2?'はい':'いいえ';q.judgedAt=released;q.published=true;q.publishedAt=released;
+    }
+    simAssert(new Set(state.questions.filter(q=>q.cycle===cycle).map(q=>q.team)).size===done,'各チーム1サイクル1質問のみ');
+    simAssert(state.questions.filter(q=>q.cycle===cycle).every(q=>q.publishedAt===released),'全チームの判定を同時公開');
+    state.teamCycle++;if(activeTeams().length)startQuestionClock();
+   }
+  }
+  if(done)SIM.questionCycles++;
+  simLog('質問サイクル '+SIM.questionCycles+'：'+done+'件を送信・判定・公開');
+ });
+ if(!skipDraw)simLabDraw();
+}
+function simLabAnswers(skipDraw=false){
+ if(!host()||!SIM.data)return;
+ simWithState(()=>{
+  if(state.phase!=='playing'||pendingAnswers().length){simLog('回答待ち中は新しい一斉送信不可');return}
+  const eligible=eligibleMembers().filter(m=>answerAttempts(m.id)<MAX_ANSWER_ATTEMPTS&&!state.roundResults.some(r=>r.id===m.id)&&(individualRound()||!doneTeam(teamId(m.id))));
+  if(!eligible.length){simLog('回答できる生徒はいません');return}
+  const before=questionCountdown();freezeForAnswers();
+  SIM.wave++;
+  const at=now();
+  for(let i=0;i<eligible.length;i++){
+   const m=eligible[i];
+   state.submissions.push({round:state.round,id:m.id,team:individualRound()?null:teamId(m.id),text:'模擬予想'+SIM.wave,judgment:null,at:at+i,hint:individualRound()?state.hintCount:teamHint(teamId(m.id))});
+  }
+  const oldSince=state.activeSince;state.activeSince-=16000;
+  simAssert(questionCountdown()===before,'判定待ち中は16秒経過してもタイマーが減らない');
+  state.activeSince=oldSince;
+  simAssert(eligible.every(m=>hasPendingAnswer(m.id)),'同時送信した全員が判定待ちになる');
+  simAssert(eligible.every(m=>answerAttempts(m.id)<=3),'予想は各人3回以内');
+  simLog('第'+SIM.wave+'波：'+eligible.length+'人が正解予想を送信、全タイマー停止');
+ });
+ if(!skipDraw)simLabDraw();
+}
+function simLabJudge(skipDraw=false){
+ if(!host()||!SIM.data)return;
+ simWithState(()=>{
+  const pending=pendingAnswers();if(!pending.length){simLog('判定待ちの正解予想はありません');return}
+  let correct=0,almost=0;
+  for(const a of pending){
+   const personIndex=Number(a.id.split('-')[1])||0;
+   const team=a.team||0;
+   let outcome;
+   if(individualRound())outcome=(personIndex%7!==0&&(SIM.wave===1?personIndex%13===1:SIM.wave===2?personIndex%11===3:personIndex%9===4))?'正解':personIndex%3===0?'惜しい':'不正解';
+   else outcome=(SIM.wave===((team-1)%3+1)&&!doneTeam(team))?'正解':(team%3===0?'惜しい':'不正解');
+   a.judgment=outcome;a.judgedAt=now();
+   if(outcome==='正解'){
+    correct++;
+    if(individualRound()){
+     if(!state.roundResults.some(r=>r.id===a.id))state.roundResults.push({id:a.id,hint:a.hint,at:a.at});
+    }else if(!doneTeam(team)){
+     state.completedTeams.push(team);state.roundResults.push({team,hint:a.hint,at:a.at});
+    }
+   }else if(outcome==='惜しい')almost++;
+   resumeAfterAnswers();
+   if(a!==pending[pending.length-1])simAssert(state.answerHold,'未判定の予想が残る間は時計停止を継続');
+  }
+  simAssert(!state.answerHold&&!pendingAnswers().length,'全回答の判定後にタイマー停止を解除');
+  simAssert(state.submissions.every(a=>answerAttempts(a.id)<=3),'判定後も全員の3回上限を維持');
+  simLog('判定完了：正解'+correct+'件／惜しい'+almost+'件／ほか'+(pending.length-correct-almost)+'件');
+ });
+ if(!skipDraw)simLabDraw();
+}
+function simLabEnd(skipDraw=false){
+ if(!host()||!SIM.data)return;
+ if(SIM.revealTimer){clearInterval(SIM.revealTimer);SIM.revealTimer=null}
+ simWithState(()=>{
+  if(state.phase==='finished')return;
+  if(pendingAnswers().length){simLog('未判定回答があるため終了前に判定');return}
+  calcPoints();
+  state.history.push({round:state.round,answer:state.answer,results:structuredClone(state.roundResults),at:now(),automatic:false});
+  state.phase='finished';state.questionOpen=false;state.answerHold=false;
+  const groups=buildRevealGroups();
+  state.reveal={phase:'pending',startedAt:null,completedAt:null,visible:0,total:groups.length,groups};
+  simAssert(groups.every((g,i)=>i===0||groups[i-1].rank>g.rank),'順位は下位から上位に並ぶ');
+  simAssert(individualRound()?groups.every(g=>g.rank<=10):groups.reduce((a,g)=>a+g.items.length,0)===teamList().length,'個人トップ10／チーム全体の発表対象を守る');
+  simAssert(state.roundResults.every(r=>r.points>0),'終了時に全員・全チームへ得点付与');
+  simLog('第'+state.round+'回戦を終了：発表待機（'+groups.length+'順位グループ）');
+ });
+ if(!skipDraw)simLabDraw();
+}
+function simLabReveal(){
+ if(!host()||!SIM.data||SIM.revealTimer)return;
+ simWithState(()=>{if(state.phase!=='finished'||!state.reveal||state.reveal.phase!=='pending')return;state.reveal.phase='running';state.reveal.startedAt=now();state.reveal.visible=Math.min(1,state.reveal.total)});
+ if(SIM.data?.reveal?.phase!=='running')return;
+ simLabDraw();
+ SIM.revealTimer=setInterval(()=>{
+  if(!SIM.active||!host()){clearInterval(SIM.revealTimer);SIM.revealTimer=null;return}
+  simWithState(()=>{
+   const r=state.reveal;if(!r||r.phase!=='running')return;
+   if(r.visible>=r.total){r.phase='complete';r.completedAt=now();clearInterval(SIM.revealTimer);SIM.revealTimer=null;simLog('順位発表完了・全得点公開');return}
+   r.visible++;
+  });
+  simLabDraw();
+ },1500);
+}
+function simLabRunAll(){
+ if(!host()||!SIM.active)return;
+ simLabCreate();
+ for(let i=0;i<3;i++){simLabQuestion(true);simLabAnswers(true);simLabJudge(true)}
+ simLabEnd(true);
+ simAssert(SIM.data.phase==='finished','自動シナリオがラウンド終了まで進んだ');
+ simLog('一括シナリオ（質問3回・予想最大3波・終了）を完了');
+ simLabDraw();
+}
+function simLabDraw(){
+ const node=$('simLabOutput');if(!node||!SIM.active)return;
+ const game=SIM.data;
+ if(!game){node.innerHTML='<p class="sim-lab-note">仮想参加者を生成してください。テストは本番ルーム・Firebaseに一切送信されません。</p>';return}
+ const people=game.members.length;
+ const pending=game.submissions.filter(a=>a.round===game.round&&!a.judgment).length;
+ const total=game.submissions.filter(a=>a.round===game.round).length;
+ const finished=game.phase==='finished';
+ const group=game.reveal?.groups?.[Math.max(0,game.reveal.visible-1)];
+ let ranked=[];
+ simWithState(()=>{
+  if(!individualRound())ranked=teamScores().map(x=>({name:'チーム'+x.t,point:x.score,persons:teamMembers(x.t).length}));
+  else ranked=rankList().map(x=>({name:x.name,point:x.score,persons:1}));
+ });
+ const ok=SIM.totalChecks-SIM.totalFailures,ng=SIM.totalFailures;
+ const hist=finished&&game.reveal?.phase==='complete';
+ const pendingReveal=finished&&!hist;
+ const stage=finished?`<div class="sim-lab-section"><h3>順位発表シミュレーション</h3>${group?`<div class="sim-lab-reveal"><small>${game.reveal.phase==='complete'?'発表完了':'1.5秒ごとに自動発表中'}</small><strong>${group.rank}位</strong><div>${group.items.map(x=>esc(x.name)).join(' ・ ')}</div></div>`:`<div class="sim-lab-reveal"><strong style="font-size:21px">第${game.round}回戦 終了</strong><small>ホストによる順位発表開始待ち</small></div>`}<p class="sim-lab-note">${game.reveal.visible} / ${game.reveal.total}グループ発表済み。全順位は発表完了まで非表示です。</p></div>`:'';
+ const status=finished?'終了・発表待ち':game.answerHold?'正解予想の判定待ち（全タイマー停止）':'質問受付中';
+ node.innerHTML=`<div class="sim-lab-stat-grid"><div class="sim-lab-stat"><strong>${people}</strong><span>仮想生徒</span></div><div class="sim-lab-stat"><strong>${SIM.questionCycles}</strong><span>質問サイクル</span></div><div class="sim-lab-stat"><strong>${total}</strong><span>正解予想送信数</span></div><div class="sim-lab-stat"><strong>${pending}</strong><span>未判定</span></div></div><p class="sim-lab-note"><b>テスト状態：</b>${esc(status)}　／　<b>検証：</b><span style="color:#9bd9b4">${ok}項目OK</span>${ng?`・<span style="color:#f5a09b">${ng}項目NG</span>`:''}　／　通信・Firebaseへの負荷：0</p>${stage}<div class="sim-lab-section"><h3>${hist?'全順位・累計得点':'模擬参加者の状況'}</h3>${pendingReveal?'<p class="sim-lab-note">順位発表が終わるまで順位表は公開しません。</p>':`<div class="sim-lab-tablescroll"><table class="sim-lab-table"><thead><tr><th>順位</th><th>名前</th><th>${hist?'獲得／累計点':'現在の累計点'}</th><th>人数</th></tr></thead><tbody>${ranked.map((m,i)=>`<tr><td>${1+ranked.filter(x=>x.point>m.point).length}位</td><td>${esc(m.name)}</td><td>${m.point}点</td><td>${m.persons}</td></tr>`).join('')}</tbody></table></div>`}</div><div class="sim-lab-section"><h3>チェック結果（直近）</h3><div class="sim-lab-log">${SIM.tests.slice(-15).reverse().map(t=>`<div class="sim-lab-check ${t.ok?'ok':'fail'}"><span>${t.ok?'✓':'✕'}</span><span>${esc(t.label)}</span></div>`).join('')||'まだありません'}</div></div><div class="sim-lab-section"><h3>実行ログ</h3><div class="sim-lab-log">${SIM.log.slice(0,12).map(x=>`<div>${esc(x)}</div>`).join('')||'まだありません'}</div></div><p class="sim-lab-note">※実ゲームの質問・得点・順位計算関数を隔離したメモリ上で使用しています。実際のWebRTC／Firebaseへの39台同時接続やネットワーク性能は測定しません。</p>`;
+}
+
+setInterval(()=>{if(APP_ROLE==='host'&&identity?.role==='host'&&state?.phase==='finished')progressRankReveal()},200);
+if(APP_ROLE==='host'){window.addEventListener('storage',e=>{if(e.key===KEY){state=load();render()}});channel&&(channel.onmessage=()=>{state=load();render()})}setInterval(()=>{if(screen!=='game'||!state||state.phase!=='playing')return;let field=document.activeElement;if(field?.id==='sharedInput'){editDraft=field.value}ensureClock();let clock=document.querySelector('.pill:nth-child(2)');if(clock&&state.questionOpen)clock.textContent=state.answerHold?'全タイマー停止（判定待ち）':'質問残り '+questionCountdown()+'秒';let playerTimeRemaining=document.getElementById('playerTimeRemaining');if(playerTimeRemaining)playerTimeRemaining.textContent=state.answerHold?'停止中（残り'+questionCountdown()+'秒）':state.questionOpen?'残り'+questionCountdown()+'秒':'—';let hostTurnSeconds=document.getElementById('hostTurnSeconds');if(hostTurnSeconds)hostTurnSeconds.textContent=questionCountdown()+'秒';let bar=document.querySelector('.bar span');if(bar)bar.style.width=questionCountdown()/state.questionTime*100+'%';refreshQuestionSendButton();},350);ensure();if(identity&&((APP_ROLE==='host'&&identity.role==='host')||(APP_ROLE==='player'&&(identity.role==='request'||(identity.role==='player'&&me())))))screen='game';render();window.addEventListener('DOMContentLoaded',()=>netInit());
+</script></body></html>
