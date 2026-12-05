@@ -569,7 +569,7 @@ body.player-layout:has(.quest-round-log-fold) .quest-player-shell{padding-bottom
 .quest-notes-finish{background:linear-gradient(100deg,#b18c53,#efd39d);border:1px solid #eed7aa;color:#251b0f}
 @media(max-width:650px){.quest-notes-overlay{padding:8px}.quest-notes-dialog{max-height:96dvh;border-radius:15px}.quest-notes-header{padding:15px 14px 13px}.quest-notes-body{padding:12px 14px}.quest-notes-footer{padding:9px 14px 15px}#questNotesText{min-height:40dvh;height:52dvh;max-height:67dvh;font-size:16px}.quest-notes-nav{padding:8px 11px;font-size:12px}}
 
-/* v0.1.22 — ホスト専用QR招待。質問・チーム・得点データにはアクセスしない */
+/* v0.1.23 — ホスト専用QR招待。質問・チーム・得点データにはアクセスしない */
 .quest-invite-nav{background:linear-gradient(110deg,#4b3927,#2e291e)!important;border:1px solid #bc965b!important;color:#f8d9a1!important;white-space:nowrap}
 .quest-invite-nav:hover{background:#675037!important}
 .quest-invite-overlay{position:fixed;inset:0;background:#060607dc;z-index:2100;padding:12px;display:flex;align-items:center;justify-content:center}
@@ -607,6 +607,19 @@ body.player-layout:has(.quest-round-log-fold) .quest-player-shell{padding-bottom
 .quest-survey .survey-actions button{flex:1;min-width:160px}
 .quest-survey .survey-help{font-size:13px;color:#bda88c}
 @media(max-width:600px){.quest-survey{padding:16px 12px}.quest-survey .survey-choice{font-size:14px}}
+
+/* Public / classroom mode selector */
+.entry-form .quest-create-public{margin:3px 0 14px;min-height:57px;font-size:16px}
+.quest-entry-choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 18px}
+.entry-form .quest-choice{min-height:47px;font-size:12px;font-weight:800;letter-spacing:.02em;padding:8px;border:1px solid #514633;background:#201d1a;color:#bea98b;box-shadow:none}
+.entry-form .quest-choice.active{border-color:#d3ad71;color:#f4dcad;background:#382d20;box-shadow:inset 0 0 0 1px #9d754050}
+.quest-entry-pane{border:1px solid #534532;border-radius:15px;background:#101216a8;padding:20px 17px;margin-bottom:3px}
+.quest-entry-pane h3{font-size:16px;color:#f0dab2;margin:0 0 9px}
+.entry-form .quest-entry-pane .entry-description{margin-bottom:15px}
+.entry-form .quest-entry-pane input{width:100%;box-sizing:border-box}
+.entry-form .quest-entry-pane .entry-restore-trigger{margin-top:10px}
+.quest-entry-caution{font-size:11px;line-height:1.6;color:#a99980;margin:12px 0 0}
+@media(max-width:440px){.quest-entry-pane{padding:14px 12px}.entry-form .quest-choice{font-size:11px;padding:7px 4px}}
 </style><script>
 // Firebase web client configuration (not a service account or admin credential).
 window.LOGIC_FIREBASE_CONFIG = {
@@ -621,9 +634,9 @@ window.LOGIC_FIREBASE_CONFIG = {
 </script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script></head><body><div id="sendToast" class="send-toast" role="status" aria-live="polite" aria-atomic="true"></div><div id="questEventNotice" class="quest-event-notice" role="status" aria-live="polite" aria-atomic="true"><span class="quest-event-mark" aria-hidden="true">◇</span><div class="quest-event-copy"><strong id="questEventTitle"></strong><span id="questEventDetail"></span></div></div><div id="correctPopup" class="correct-popover hidden" role="dialog" aria-modal="true" aria-labelledby="correctPopupTitle"><div class="correct-popover-card"><h2 id="correctPopupTitle">正解しました！</h2><p id="correctPopupMessage">他の人が答えにたどり着けるように、質問をしてあげましょう。</p><button onclick="closeCorrectPopup()">ゲームに戻る</button></div></div><div id="roundEndPopup" class="correct-popover hidden" role="dialog" aria-modal="true" aria-labelledby="roundEndPopupTitle"><div class="correct-popover-card"><h2 id="roundEndPopupTitle">第1回戦が終了しました</h2><p id="roundEndPopupMessage">結果を確認してください。</p><button onclick="closeRoundEndPopup()">結果を見る</button></div></div><div id="playerInfoModal" class="player-info-modal hidden" role="dialog" aria-modal="true" aria-labelledby="playerInfoTitle"><div class="player-info-card"><div class="player-info-heading"><h2 id="playerInfoTitle">得点</h2><button class="outline" onclick="closePlayerInfo()" aria-label="情報画面を閉じる">閉じる ✕</button></div><div id="playerInfoContent" class="player-info-content"></div></div></div><div id="questNotesOverlay" class="quest-notes-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="questNotesTitle" aria-describedby="questNotesHelp"><div class="quest-notes-dialog"><div class="quest-notes-header"><div><span class="quest-notes-eyebrow">PRIVATE NOTES · 自分だけの記録</span><h2 id="questNotesTitle">✎ 推理メモ</h2></div><button type="button" class="quest-notes-close" onclick="questNotesClose()" aria-label="推理メモを閉じる">閉じる ✕</button></div><div class="quest-notes-body"><div class="quest-notes-round"><strong id="questNotesRound">第1回戦のメモ</strong><span>自由入力・自動保存</span></div><p id="questNotesHelp" class="quest-notes-help">自分の考えを自由に書いてください。質問履歴からの自動追加はありません。メモはこの端末内だけに保存され、他の参加者やホストには共有されません。</p><label for="questNotesText" class="quest-notes-eyebrow">YOUR NOTES</label><textarea id="questNotesText" maxlength="8000" placeholder="気づいたこと、正解候補、考えた質問などを自由にメモしてください…" spellcheck="false" oninput="questNotesSave()"></textarea></div><div class="quest-notes-footer"><span id="questNotesSaveState" class="quest-notes-save-state" role="status" aria-live="polite">入力すると自動保存されます</span><div class="quest-notes-actions"><button type="button" class="quest-notes-clear" onclick="questNotesClear()">メモを消去</button><button type="button" class="quest-notes-finish" onclick="questNotesClose()">メモを閉じる</button></div></div></div></div><div id="questInviteOverlay" class="quest-invite-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="questInviteTitle" onclick="if(event.target===this)questInviteClose()"><div class="quest-invite-card"><div class="quest-invite-title"><div><span class="quest-invite-eyebrow">INVITE PLAYERS</span><h2 id="questInviteTitle">QRコードで入室</h2></div><button type="button" class="outline" onclick="questInviteClose()">閉じる ✕</button></div><div class="quest-invite-room" id="questInviteRoom">000000</div><div class="quest-invite-qr" id="questInviteQr" aria-label="参加用QRコード">QRコードを準備中…</div><p class="quest-invite-note">生徒が読み取ると、ルーム番号が入力された参加画面が開きます。表示名を入力して参加してください。</p><label for="questInviteUrl">参加用リンク</label><input id="questInviteUrl" class="quest-invite-link" readonly value="" onclick="this.select()" aria-label="参加用リンク"><div class="quest-invite-actions"><button type="button" onclick="questInviteCopy()">参加用リンクをコピー</button><button type="button" onclick="questInviteClose()">閉じる</button></div><p class="quest-invite-note" id="questInviteStatus" role="status">GitHub PagesなどHTTPSで公開したURLを使用してください。</p></div></div><div id="simLabOverlay" class="sim-lab-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="simLabHeading"><div class="sim-lab-dialog"><div class="sim-lab-head"><div><h2 id="simLabHeading">◇ 40人ルール試験室</h2><p>ホスト専用／本番ゲームとは完全に分離したオフライン・シミュレーション</p></div><button class="outline" type="button" onclick="simLabClose()">閉じる ✕</button></div><div class="sim-lab-fields"><label>仮想参加者数<select id="simLabCount"><option value="2">2人</option><option value="10">10人</option><option value="20">20人</option><option value="30">30人</option><option value="39" selected>39人（ホスト含む40人）</option></select></label><label>ゲーム形式<select id="simLabMode" onchange="simLabChangeMode()"><option value="team" selected>協力チーム戦</option><option value="secret">秘密チーム戦（第1回戦）</option><option value="individual">個人戦</option></select></label><label>チーム数<select id="simLabTeams"><option value="2" >2チーム</option><option value="3" >3チーム</option><option value="4" selected>4チーム</option><option value="5" >5チーム</option><option value="6" >6チーム</option><option value="7" >7チーム</option><option value="8" >8チーム</option><option value="10" >10チーム</option><option value="12" >12チーム</option></select></label><label>質問制限時間<select id="simLabTime"><option value="30" selected>30秒</option><option value="60">60秒</option><option value="120">120秒</option></select></label></div><div class="sim-lab-actions"><button class="sim-lab-button" type="button" onclick="simLabCreate()">① 仮想参加者を生成</button><button type="button" onclick="simLabQuestion()">② 質問サイクル</button><button type="button" onclick="simLabAnswers()">③ 正解予想を一斉送信</button><button type="button" onclick="simLabJudge()">④ 回答を一括判定</button><button type="button" onclick="simLabEnd()">⑤ ラウンド終了</button><button type="button" onclick="simLabReveal()">▶ 1.5秒で順位発表</button><button class="sim-lab-button" type="button" onclick="simLabRunAll()">全工程を自動テスト</button></div><div id="simLabOutput"><p class="sim-lab-note">設定を選んで「仮想参加者を生成」を押してください。※実端末39台のWebRTC負荷試験ではありません。</p></div></div></div><div class="wrap"><header class="top"><div><div class="brand" id="brandGesture" onclick="tapHostGesture()" title="LOGIC QUEST">◈ LOGIC QUEST <span id="gameVersion" style="display:inline-block;vertical-align:middle;font-size:11px;font-weight:700;color:#a9c3ee;border:1px solid #425775;border-radius:999px;padding:2px 8px;margin-left:7px;white-space:nowrap">v0.1.22</span></div><div class="muted">個人戦＆チーム戦対応 — 通信対戦版</div></div><div class="flex"><span id="conn" class="pill">接続準備中</span><button id="networkRetryButton" class="outline net-retry-button hidden" type="button" onclick="netManualReconnect()">再接続</button><button id="playerScoreButton" class="player-info-button hidden" onclick="openPlayerScores()">得点</button><button id="playerInfoButton" class="player-info-button hidden" onclick="openPlayerInfo()">情報</button><button id="questNotesButton" class="quest-notes-nav hidden" type="button" onclick="questNotesOpen()" aria-haspopup="dialog" aria-controls="questNotesOverlay">✎ 推理メモ</button><button id="questInviteButton" class="quest-invite-nav hidden" type="button" onclick="questInviteOpen()" aria-haspopup="dialog" aria-controls="questInviteOverlay">▦ QR招待</button><button id="simLabHeaderButton" class="sim-lab-nav hidden" type="button" onclick="simLabOpen()" aria-haspopup="dialog" aria-controls="simLabOverlay">40人検証</button><button class="outline" onclick="goHome()">ホーム</button></div></header><div id="app"></div></div><script>
+<script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script></head><body><div id="sendToast" class="send-toast" role="status" aria-live="polite" aria-atomic="true"></div><div id="questEventNotice" class="quest-event-notice" role="status" aria-live="polite" aria-atomic="true"><span class="quest-event-mark" aria-hidden="true">◇</span><div class="quest-event-copy"><strong id="questEventTitle"></strong><span id="questEventDetail"></span></div></div><div id="correctPopup" class="correct-popover hidden" role="dialog" aria-modal="true" aria-labelledby="correctPopupTitle"><div class="correct-popover-card"><h2 id="correctPopupTitle">正解しました！</h2><p id="correctPopupMessage">他の人が答えにたどり着けるように、質問をしてあげましょう。</p><button onclick="closeCorrectPopup()">ゲームに戻る</button></div></div><div id="roundEndPopup" class="correct-popover hidden" role="dialog" aria-modal="true" aria-labelledby="roundEndPopupTitle"><div class="correct-popover-card"><h2 id="roundEndPopupTitle">第1回戦が終了しました</h2><p id="roundEndPopupMessage">結果を確認してください。</p><button onclick="closeRoundEndPopup()">結果を見る</button></div></div><div id="playerInfoModal" class="player-info-modal hidden" role="dialog" aria-modal="true" aria-labelledby="playerInfoTitle"><div class="player-info-card"><div class="player-info-heading"><h2 id="playerInfoTitle">得点</h2><button class="outline" onclick="closePlayerInfo()" aria-label="情報画面を閉じる">閉じる ✕</button></div><div id="playerInfoContent" class="player-info-content"></div></div></div><div id="questNotesOverlay" class="quest-notes-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="questNotesTitle" aria-describedby="questNotesHelp"><div class="quest-notes-dialog"><div class="quest-notes-header"><div><span class="quest-notes-eyebrow">PRIVATE NOTES · 自分だけの記録</span><h2 id="questNotesTitle">✎ 推理メモ</h2></div><button type="button" class="quest-notes-close" onclick="questNotesClose()" aria-label="推理メモを閉じる">閉じる ✕</button></div><div class="quest-notes-body"><div class="quest-notes-round"><strong id="questNotesRound">第1回戦のメモ</strong><span>自由入力・自動保存</span></div><p id="questNotesHelp" class="quest-notes-help">自分の考えを自由に書いてください。質問履歴からの自動追加はありません。メモはこの端末内だけに保存され、他の参加者やホストには共有されません。</p><label for="questNotesText" class="quest-notes-eyebrow">YOUR NOTES</label><textarea id="questNotesText" maxlength="8000" placeholder="気づいたこと、正解候補、考えた質問などを自由にメモしてください…" spellcheck="false" oninput="questNotesSave()"></textarea></div><div class="quest-notes-footer"><span id="questNotesSaveState" class="quest-notes-save-state" role="status" aria-live="polite">入力すると自動保存されます</span><div class="quest-notes-actions"><button type="button" class="quest-notes-clear" onclick="questNotesClear()">メモを消去</button><button type="button" class="quest-notes-finish" onclick="questNotesClose()">メモを閉じる</button></div></div></div></div><div id="questInviteOverlay" class="quest-invite-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="questInviteTitle" onclick="if(event.target===this)questInviteClose()"><div class="quest-invite-card"><div class="quest-invite-title"><div><span class="quest-invite-eyebrow">INVITE PLAYERS</span><h2 id="questInviteTitle">QRコードで入室</h2></div><button type="button" class="outline" onclick="questInviteClose()">閉じる ✕</button></div><div class="quest-invite-room" id="questInviteRoom">000000</div><div class="quest-invite-qr" id="questInviteQr" aria-label="参加用QRコード">QRコードを準備中…</div><p class="quest-invite-note">生徒が読み取ると、ルーム番号が入力された参加画面が開きます。表示名を入力して参加してください。</p><label for="questInviteUrl">参加用リンク</label><input id="questInviteUrl" class="quest-invite-link" readonly value="" onclick="this.select()" aria-label="参加用リンク"><div class="quest-invite-actions"><button type="button" onclick="questInviteCopy()">参加用リンクをコピー</button><button type="button" onclick="questInviteClose()">閉じる</button></div><p class="quest-invite-note" id="questInviteStatus" role="status">GitHub PagesなどHTTPSで公開したURLを使用してください。</p></div></div><div id="simLabOverlay" class="sim-lab-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="simLabHeading"><div class="sim-lab-dialog"><div class="sim-lab-head"><div><h2 id="simLabHeading">◇ 40人ルール試験室</h2><p>ホスト専用／本番ゲームとは完全に分離したオフライン・シミュレーション</p></div><button class="outline" type="button" onclick="simLabClose()">閉じる ✕</button></div><div class="sim-lab-fields"><label>仮想参加者数<select id="simLabCount"><option value="2">2人</option><option value="10">10人</option><option value="20">20人</option><option value="30">30人</option><option value="39" selected>39人（ホスト含む40人）</option></select></label><label>ゲーム形式<select id="simLabMode" onchange="simLabChangeMode()"><option value="team" selected>協力チーム戦</option><option value="secret">秘密チーム戦（第1回戦）</option><option value="individual">個人戦</option></select></label><label>チーム数<select id="simLabTeams"><option value="2" >2チーム</option><option value="3" >3チーム</option><option value="4" selected>4チーム</option><option value="5" >5チーム</option><option value="6" >6チーム</option><option value="7" >7チーム</option><option value="8" >8チーム</option><option value="10" >10チーム</option><option value="12" >12チーム</option></select></label><label>質問制限時間<select id="simLabTime"><option value="30" selected>30秒</option><option value="60">60秒</option><option value="120">120秒</option></select></label></div><div class="sim-lab-actions"><button class="sim-lab-button" type="button" onclick="simLabCreate()">① 仮想参加者を生成</button><button type="button" onclick="simLabQuestion()">② 質問サイクル</button><button type="button" onclick="simLabAnswers()">③ 正解予想を一斉送信</button><button type="button" onclick="simLabJudge()">④ 回答を一括判定</button><button type="button" onclick="simLabEnd()">⑤ ラウンド終了</button><button type="button" onclick="simLabReveal()">▶ 1.5秒で順位発表</button><button class="sim-lab-button" type="button" onclick="simLabRunAll()">全工程を自動テスト</button></div><div id="simLabOutput"><p class="sim-lab-note">設定を選んで「仮想参加者を生成」を押してください。※実端末39台のWebRTC負荷試験ではありません。</p></div></div></div><div class="wrap"><header class="top"><div><div class="brand" id="brandGesture" onclick="tapHostGesture()" title="LOGIC QUEST">◈ LOGIC QUEST <span id="gameVersion" style="display:inline-block;vertical-align:middle;font-size:11px;font-weight:700;color:#a9c3ee;border:1px solid #425775;border-radius:999px;padding:2px 8px;margin-left:7px;white-space:nowrap">v0.1.23</span></div><div class="muted">個人戦＆チーム戦対応 — 通信対戦版</div></div><div class="flex"><span id="conn" class="pill">接続準備中</span><button id="networkRetryButton" class="outline net-retry-button hidden" type="button" onclick="netManualReconnect()">再接続</button><button id="playerScoreButton" class="player-info-button hidden" onclick="openPlayerScores()">得点</button><button id="playerInfoButton" class="player-info-button hidden" onclick="openPlayerInfo()">情報</button><button id="questNotesButton" class="quest-notes-nav hidden" type="button" onclick="questNotesOpen()" aria-haspopup="dialog" aria-controls="questNotesOverlay">✎ 推理メモ</button><button id="questInviteButton" class="quest-invite-nav hidden" type="button" onclick="questInviteOpen()" aria-haspopup="dialog" aria-controls="questInviteOverlay">▦ QR招待</button><button id="simLabHeaderButton" class="sim-lab-nav hidden" type="button" onclick="simLabOpen()" aria-haspopup="dialog" aria-controls="simLabOverlay">40人検証</button><button id="questTeacherLogoutButton" class="outline hidden" type="button" onclick="questTeacherLogout()">先生ログアウト</button><button class="outline" onclick="goHome()">ホーム</button></div></header><div id="app"></div></div><script>
 'use strict';
-const GAME_VERSION='0.1.22';
+const GAME_VERSION='0.1.23';
 let APP_ROLE='player';
 document.getElementById('gameVersion').textContent='v'+GAME_VERSION;
 const KEY='logic-quest-player-cache-v010';const SELF='logic-quest-identity-net-v010';const channel=('BroadcastChannel'in window)?new BroadcastChannel(KEY):null;const el=document.getElementById('app');const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const rand=()=>Math.random().toString(36).slice(2,9).toUpperCase();const now=()=>Date.now();let state,identity=JSON.parse(sessionStorage.getItem(SELF)||'null'),screen='home';let editDraft='';let composerField=null;let toastTimer=null;
@@ -739,7 +752,7 @@ function maybeShowRoundEndPopup(){
  $('roundEndPopupMessage').textContent=individualRound()?'全員が正解、または3回の回答権を使い切りました。結果を確認しましょう。':'全チームが正解、または全員の回答権を使い切りました。結果を確認しましょう。';
  $('roundEndPopup').classList.remove('hidden');
 }
-function initial(){return {room:String(Math.floor(100000+Math.random()*900000)),created:now(),phase:'lobby',round:0,gameMode:'team',teamCount:4,members:[],teams:{},submissions:[],questions:[],hintCount:0,questionTurn:0,teamTurns:{},activeSince:0,questionTime:30,questionOpen:false,roundRevealed:false,reveal:null,paused:false,remaining:null,answerHold:false,answerHoldRemaining:null,answer:'',roundResults:[],history:[],teamCycle:0,teamCycleSkipped:{},completedTeams:[],approvedNew:[],joinRequests:[],survey:null,serial:0};}
+function initial(){return {room:String(Math.floor(100000+Math.random()*900000)),created:now(),phase:'lobby',round:0,roomMode:'public',gameMode:'team',teamCount:4,members:[],teams:{},submissions:[],questions:[],hintCount:0,questionTurn:0,teamTurns:{},activeSince:0,questionTime:30,questionOpen:false,roundRevealed:false,reveal:null,paused:false,remaining:null,answerHold:false,answerHoldRemaining:null,answer:'',roundResults:[],history:[],teamCycle:0,teamCycleSkipped:{},completedTeams:[],approvedNew:[],joinRequests:[],survey:null,serial:0};}
 function save(){state.serial=(state.serial||0)+1;localStorage.setItem(KEY,JSON.stringify(state));channel?.postMessage('updated');render();}function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch{return null}}function ensure(){state=load()||initial()}function me(){return state.members.find(m=>m.id===identity?.id)}function host(){return APP_ROLE==='host'&&identity?.role==='host'}function isMember(){return identity?.role==='player'&&!!me()&&me().active}function activeMembers(){return state.members.filter(m=>m.active)}function participantCount(){return activeMembers().length}function individualRound(){return state.gameMode==='individual'||state.round===1}function teamId(id){return state.teams[id]}function myTeam(){return teamId(identity?.id)}function teamList(){return [...new Set(Object.values(state.teams))].sort((a,b)=>a-b)}function teamMembers(t){return state.members.filter(m=>state.teams[m.id]===t)}function doneTeam(t){return state.completedTeams.includes(t)}// 通信版は未公開の質問本文を配信しないため、チーム別の送信済み状態を別途同期する。
 function teamQuestionAwaiting(memberId){
  if(individualRound()||state.phase!=='playing')return false;
@@ -938,7 +951,7 @@ function requestPage(){
  return waitingRoomPage(req.decision==='denied'?'参加申請が承認されませんでした':'参加承認をお待ちください',req.decision==='denied'?'先生に確認し、必要であればもう一度申請してください。':'先生が参加を承認すると、ゲーム画面へ進みます。',req.name+' さんの申請を確認しています。');
 }
 function restoreWaitingPage(){return waitingRoomPage('復帰の承認をお待ちください','先生が承認すると、以前の得点とチーム情報でゲームへ戻ります。','承認後は自動的に画面が切り替わります。')}
-function roomInfo(){return `<div class="panel hero"><div class="top"><div><span class="pill">${state.phase==='lobby'?'参加受付中':state.phase==='playing'?'第'+state.round+'回戦 進行中':'ラウンド終了'}</span> <span class="code">${esc(state.room)}</span> <span class="pill">${state.gameMode==='individual'?'個人戦':'チーム戦'}</span></div><div class="flex"><span class="pill">${state.members.length}/40人</span><span class="pill">${state.answerHold?'正解予想の判定待ち・全タイマー停止':state.paused?'一時停止':state.phase==='playing'&&state.questionOpen?'質問残り '+questionCountdown()+'秒':'質問待機中'}</span></div></div>${state.phase==='playing'&&state.questionOpen?`<div class="bar" style="margin-top:10px"><span style="width:${questionCountdown()/state.questionTime*100}%"></span></div>`:''}</div>`}
+function roomInfo(){return `<div class="panel hero"><div class="top"><div><span class="pill">${state.phase==='lobby'?'参加受付中':state.phase==='playing'?'第'+state.round+'回戦 進行中':'ラウンド終了'}</span> <span class="code">${esc(state.room)}</span> <span class="pill">${state.roomMode==='classroom'?'授業ルーム':'一般ルーム'}</span> <span class="pill">${state.gameMode==='individual'?'個人戦':'チーム戦'}</span></div><div class="flex"><span class="pill">${state.members.length}/40人</span><span class="pill">${state.answerHold?'正解予想の判定待ち・全タイマー停止':state.paused?'一時停止':state.phase==='playing'&&state.questionOpen?'質問残り '+questionCountdown()+'秒':'質問待機中'}</span></div></div>${state.phase==='playing'&&state.questionOpen?`<div class="bar" style="margin-top:10px"><span style="width:${questionCountdown()/state.questionTime*100}%"></span></div>`:''}</div>`}
 function hostTurnHTML(){
  if(state.phase!=='playing')return '';
  let cards=[];
@@ -1146,7 +1159,7 @@ function questCheckUpdates(){
  const newQuestions=next.questionIds.filter(v=>!previous.questionIds.includes(v));
  if(newQuestions.length)questNotice('新しい判定が公開されました',newQuestions.length===1?'質問とホストの判定を履歴で確認できます。':newQuestions.length+'件の質問が公開されました。','judge');
 }
-function render(){ensure();if(identity&&((APP_ROLE==='host'&&identity.role!=='host')||(APP_ROLE==='player'&&identity.role==='host'))){identity=null;sessionStorage.removeItem(SELF);screen='home';}let field=document.getElementById('sharedInput');if(field)editDraft=field.value;const showInfo=screen==='game'&&isMember();$('playerInfoButton')?.classList.toggle('hidden',!showInfo);$('playerScoreButton')?.classList.toggle('hidden',!showInfo);const showNotes=showInfo&&state.round>0&&['playing','finished'].includes(state.phase);$('questNotesButton')?.classList.toggle('hidden',!showNotes);if(!showNotes&&questNotesOpenState)questNotesClose();else if(questNotesOpenState)questNotesSyncRound();const showTest=screen==='game'&&host();$('questInviteButton')?.classList.toggle('hidden',!showTest);if(!showTest)questInviteClose();$('simLabHeaderButton')?.classList.toggle('hidden',!showTest);if(!showTest&&typeof SIM!=='undefined'&&SIM.active)simLabClose();if(!showInfo&&playerInfoOpen)closePlayerInfo();if(playerInfoOpen)refreshPlayerModal();if(screen==='home'){questNoticeBaseline=null;document.body.classList.remove('player-layout','host-layout');document.body.classList.add('home-layout');el.innerHTML=menu();return}if(!identity){questNoticeBaseline=null;screen='home';document.body.classList.remove('player-layout','host-layout');document.body.classList.add('home-layout');el.innerHTML=menu();return}document.body.classList.remove('home-layout');document.body.classList.toggle('player-layout',!host());document.body.classList.toggle('host-layout',host());el.innerHTML=host()?hostPage():identity.role==='request'?requestPage():!me()?.active?restoreWaitingPage():participantPage();if(host())netDiagRefresh();requestAnimationFrame(()=>{syncComposerHeight();questCheckUpdates();maybeShowRoundEndPopup();if(state.phase!=='finished')maybeShowCorrectPopup()})}
+function render(){ensure();if(identity&&((APP_ROLE==='host'&&identity.role!=='host')||(APP_ROLE==='player'&&identity.role==='host'))){identity=null;sessionStorage.removeItem(SELF);screen='home';}let field=document.getElementById('sharedInput');if(field)editDraft=field.value;const showInfo=screen==='game'&&isMember();$('playerInfoButton')?.classList.toggle('hidden',!showInfo);$('playerScoreButton')?.classList.toggle('hidden',!showInfo);const showNotes=showInfo&&state.round>0&&['playing','finished'].includes(state.phase);$('questNotesButton')?.classList.toggle('hidden',!showNotes);if(!showNotes&&questNotesOpenState)questNotesClose();else if(questNotesOpenState)questNotesSyncRound();const showTest=screen==='game'&&host();$('questTeacherLogoutButton')?.classList.toggle('hidden',!(APP_ROLE==='host'&&NET.auth?.currentUser?.providerData?.some(p=>p.providerId==='password')));$('questInviteButton')?.classList.toggle('hidden',!showTest);if(!showTest)questInviteClose();$('simLabHeaderButton')?.classList.toggle('hidden',!showTest);if(!showTest&&typeof SIM!=='undefined'&&SIM.active)simLabClose();if(!showInfo&&playerInfoOpen)closePlayerInfo();if(playerInfoOpen)refreshPlayerModal();if(screen==='home'){questNoticeBaseline=null;document.body.classList.remove('player-layout','host-layout');document.body.classList.add('home-layout');el.innerHTML=menu();return}if(!identity){questNoticeBaseline=null;screen='home';document.body.classList.remove('player-layout','host-layout');document.body.classList.add('home-layout');el.innerHTML=menu();return}document.body.classList.remove('home-layout');document.body.classList.toggle('player-layout',!host());document.body.classList.toggle('host-layout',host());el.innerHTML=host()?hostPage():identity.role==='request'?requestPage():!me()?.active?restoreWaitingPage():participantPage();if(host())netDiagRefresh();requestAnimationFrame(()=>{syncComposerHeight();questCheckUpdates();maybeShowRoundEndPopup();if(state.phase!=='finished')maybeShowCorrectPopup()})}
 function syncComposerHeight(){const composer=document.getElementById('playerComposer');if(composer)document.body.style.setProperty('--composer-height',composer.getBoundingClientRect().height+'px');else document.body.style.removeProperty('--composer-height')}
 function syncKeyboardInset(){const v=window.visualViewport;if(!v)return;const inset=Math.max(0,window.innerHeight-v.height-v.offsetTop);document.body.style.setProperty('--keyboard-inset',inset+'px')}
 window.visualViewport?.addEventListener('resize',syncKeyboardInset);window.visualViewport?.addEventListener('scroll',syncKeyboardInset);window.addEventListener('resize',()=>{syncKeyboardInset();syncComposerHeight()});
@@ -1282,9 +1295,14 @@ async function netInit(){
  try{
   if(!firebase.apps.length)firebase.initializeApp(window.LOGIC_FIREBASE_CONFIG);
   NET.db=firebase.database();NET.auth=firebase.auth();NET.db.ref('.info/connected').on('value',snap=>netSetFirebaseConnected(snap.val()===true));
-  await NET.auth.signInAnonymously();NET.uid=NET.auth.currentUser.uid;NET.ready=true;try{const saved=JSON.parse(sessionStorage.getItem('logic-quest-pending-v117')||'null');if(saved?.packet?.nonce&&saved.room&&saved.room===JSON.parse(sessionStorage.getItem('logic-quest-net-v1')||'null')?.room){NET.pendingAction=saved.packet;NET.hasLocalAction=true}}catch{}
+  await NET.auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);if(!NET.auth.currentUser)await NET.auth.signInAnonymously();NET.uid=NET.auth.currentUser.uid;NET.ready=true;try{const saved=JSON.parse(sessionStorage.getItem('logic-quest-pending-v117')||'null');if(saved?.packet?.nonce&&saved.room&&saved.room===JSON.parse(sessionStorage.getItem('logic-quest-net-v1')||'null')?.room){NET.pendingAction=saved.packet;NET.hasLocalAction=true}}catch{}
   netStatus('通信準備完了');
-  if(APP_ROLE==='host'&&identity?.role==='host')await netHostOpen();
+  if(APP_ROLE==='host'&&identity?.role==='host'){
+   try{await netHostOpen()}catch(e){
+    NET.roomActive=false;identity=null;sessionStorage.removeItem(SELF);screen='home';NET.room='';
+    netError(e);showSendToast('ホストルームを復旧できませんでした。もう一度ルームを作成してください。');render();
+   }
+  }
   if(APP_ROLE==='player'){
    const stored=JSON.parse(sessionStorage.getItem('logic-quest-net-v1')||'null');
    if(stored?.room&&stored?.name) {NET.room=stored.room; NET.joining=true; await netPlayerConnect(stored.room);}
@@ -1360,9 +1378,11 @@ async function netHostOpen(){
  if(NET.room&&NET.room!==state.room){for(const p of NET.peers.values())try{p.pc?.close()}catch{};NET.peers.clear()}
  NET.room=state.room;
  const ref=netRef('hostUid');const owner=await netOnce(ref);
- if(owner&&owner!==NET.uid){netStatus('別のホストが所有するルーム');return;}
+ if(owner&&owner!==NET.uid)throw Error('別のホストが所有するルーム番号です。もう一度作成してください。');
+ const mode=state.roomMode==='classroom'?'classroom':'public';
+ if(mode==='classroom' && !(await questTeacherVerified()))throw Error('授業モードを開けません。先生のログイン・登録状況を確認してください。');
  if(!owner)await ref.set(NET.uid);
- await netRef('meta').set({open:true,version:'0.1.22',updated:Date.now()});
+ await netRef('meta').set({open:true,mode,version:'0.1.23',updated:Date.now()});
  NET.roomActive=true;
  const offerRef=netRef('offers');
  offerRef.on('child_added',snap=>{if(!snap.val())return;netHostAccept(snap.key,snap.val()).catch(netError)});
@@ -1656,61 +1676,149 @@ function netHostMessage(uid,packet,transport='firebase'){
 }
 // Store the unmodified local/host actions before player network overrides.
 const ORIGINAL_ACTIONS={ensure,save,menu,joinRole,resumeMember,submitQuestion,submitAnswer,goHome};
+// Public and teacher-host entrances share one HTML; the teacher privilege is DB-enforced.
+let QUEST_ENTRY_TAB='join';
+let QUEST_HOST_MODE='public';
+let questHostingBusy=false;
 let hiddenHostClicks=0,hiddenHostLast=0;
 function tapHostGesture(){
- if(APP_ROLE==='host')return;
  const t=Date.now();hiddenHostClicks=t-hiddenHostLast>2200?1:hiddenHostClicks+1;hiddenHostLast=t;
- if(hiddenHostClicks>=7){hiddenHostClicks=0;showHostEntry()}
+ if(hiddenHostClicks>=7){hiddenHostClicks=0;questChooseEntry('classroom')}
 }
-function showHostEntry(){
- const existing=document.getElementById('hostEntryOverlay');if(existing)existing.remove();
- const node=document.createElement('div');node.id='hostEntryOverlay';node.className='correct-popover';
- node.innerHTML=`<div class="correct-popover-card" style="border-color:#8bb6ee"><h2 style="color:#d8eaff">先生用モード</h2><p>ホスト用画面を開きます。先生専用の端末で使用してください。<br><small>この隠し操作は認証ではありません。Firebase側でもホスト権限を保護する必要があります。</small></p><button onclick="enterHostMode()">ホストモードへ</button><button class="outline" style="margin-top:8px" onclick="document.getElementById('hostEntryOverlay').remove()">キャンセル</button></div>`;
- document.body.appendChild(node);
+function questChooseEntry(tab){
+ if(!['join','classroom'].includes(tab))return;
+ if(tab==='join'&&APP_ROLE==='host'){
+  if(NET.auth?.currentUser?.providerData?.some(p=>p.providerId==='password')){alert('先生アカウントでログイン中です。上部の「先生ログアウト」からログアウトしてから参加してください。');return}
+  if(!questReturnToPlayer())return;
+ }
+ QUEST_ENTRY_TAB=tab;screen='home';render();
 }
-function enterHostMode(){
- if(identity?.role==='player'||identity?.role==='request'||NET.joining){alert('参加中はホストモードに切り替えられません。先生用の別タブで開いてください。');return;}
+function questReturnToPlayer(){
+ if(APP_ROLE!=='host')return true;
+ if(identity?.role==='host'&&NET.roomActive&&!confirm('現在のルームの通信が終了します。参加者として使い直しますか？'))return false;
+ netHostStopListeners();for(const p of NET.peers.values())try{p.pc?.close()}catch{};NET.peers.clear();
+ APP_ROLE='player';NET.room='';NET.roomActive=false;NET.remoteState=null;
+ identity=null;sessionStorage.removeItem(SELF);screen='home';
+ ensure=()=>{if(NET.remoteState)state=NET.remoteState;else state=state||initial()};
+ save=()=>render();
+ joinRole=()=>netJoin(false);resumeMember=()=>netJoin(true);
+ submitQuestion=QUEST_PLAYER_ACTIONS.submitQuestion;
+ submitAnswer=QUEST_PLAYER_ACTIONS.submitAnswer;
+ goHome=()=>{closePlayerInfo();screen='home';render()};
+ return true;
+}
+function questHomeMenu(){
+ const hostOpened=APP_ROLE==='host'&&identity?.role==='host';
+ const joinTab=QUEST_ENTRY_TAB==='join';
+ return `<div class="entry-stage"><section class="entry-showcase" aria-label="LOGIC QUEST タイトル">
+ <div class="entry-kicker">THE ART OF DEDUCTION</div><div class="entry-sigil" aria-hidden="true"><span>◇</span></div>
+ <h1 onclick="tapHostGesture()" title="LOGIC QUEST">LOGIC QUEST</h1><p class="entry-subtitle">ロジック・クエスト</p>
+ <div class="entry-divider"></div><p class="entry-blurb">一つの問いから、真実へ。<br>問いを重ね、隠された答えを導き出せ。</p>
+ <div class="entry-foot">ASK · DEDUCE · DISCOVER</div></section>
+ <section class="entry-form" aria-label="遊び方を選択">
+ <div class="form-kicker">CHOOSE YOUR ROLE</div><h2>ゲームを始める</h2>
+ <p class="entry-description">誰でもルームを作れます。先生が授業で使うときは認証付きの授業モードを選んでください。</p>
+ <button class="entry-submit quest-create-public" type="button" onclick="questStartPublicHost()">◇ 一般ルームを作る　→</button>
+ <div class="quest-entry-choices" role="group" aria-label="ゲームの入口">
+ <button type="button" class="quest-choice ${joinTab?'active':''}" onclick="questChooseEntry('join')" aria-pressed="${joinTab}">ルームに参加</button>
+ <button type="button" class="quest-choice ${!joinTab?'active':''}" onclick="questChooseEntry('classroom')" aria-pressed="${!joinTab}">先生用・授業モード</button>
+ </div>
+ ${joinTab?`<div class="quest-entry-pane"><h3>ルームに参加する</h3><p class="entry-description">ルーム番号と表示名を入力してください。QRコードから開いた場合は番号が入力済みです。</p>
+ <label for="roomNumber">ルーム番号</label><input id="roomNumber" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="000000" value="${esc(NET.room)}">
+ <label for="joinName">表示名</label><input id="joinName" maxlength="24" autocomplete="nickname" placeholder="名前を入力">
+ <button class="entry-submit" onclick="joinRole('player')">ルームに参加する　→</button>
+ <button id="showResumeButton" class="entry-restore-trigger" aria-expanded="false" aria-controls="restoreEntry" onclick="toggleRestoreEntry()">以前の参加者として復帰する　⌄</button>
+ <div id="restoreEntry" class="restore-entry" hidden><h3>以前の参加記録に戻る</h3><label for="resumeName">以前の表示名</label><input id="resumeName" maxlength="24" autocomplete="off" placeholder="登録した名前"><label for="resumeCode">復帰コード</label><input id="resumeCode" maxlength="64" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="復帰コードを入力"><button class="entry-submit" onclick="resumeMember()">元の参加者として復帰　→</button></div>
+ </div>`:`<div class="quest-entry-pane"><h3>先生専用・授業ルーム</h3>
+ <p class="entry-description">登録済みの先生アカウントでログインすると、授業ルームを作成できます。一般ルームはログイン不要です。</p>
+ <label for="questTeacherEmail">先生のメールアドレス</label><input id="questTeacherEmail" type="email" autocomplete="username" placeholder="teacher@example.com">
+ <label for="questTeacherPassword">パスワード</label><input id="questTeacherPassword" type="password" autocomplete="current-password" placeholder="パスワード">
+ <button class="entry-submit" id="questTeacherLoginButton" onclick="questTeacherLogin()">先生としてログイン・ルーム作成　→</button>
+ <p class="quest-entry-caution">※ 教員アカウントの事前登録とFirebase権限設定が必要です。HTML内にパスワードは保存しません。</p></div>`}
+ ${hostOpened?`<p class="quest-entry-caution">現在のルーム：${esc(state.room||'―')} ／ ${state.roomMode==='classroom'?'授業':'一般'}モード</p><button type="button" class="entry-restore-trigger" onclick="questReturnCurrentHost()">現在のルームへ戻る</button>`:''}
+ <p class="entry-connection"><span class="entry-connection-dot"></span>WebRTC優先・Firebase代替通信</p></section></div>
+ <p class="entry-legal">LOGIC QUEST · 個人戦 / チーム戦</p>`;
+}
+function questReturnCurrentHost(){if(APP_ROLE==='host'&&identity?.role==='host'){screen='game';render()}}
+async function questTeacherVerified(){
+ if(!NET.ready||!NET.auth?.currentUser)return false;
+ const u=NET.auth.currentUser;
+ if(!u.providerData?.some(p=>p.providerId==='password'))return false;
+ try{return (await netOnce(NET.db.ref('games/logic-quest/teachers/'+u.uid)))===true}
+ catch(e){console.warn('Teacher permission check:',e);return false}
+}
+function enterHostMode(mode='public'){
+ if(identity?.role==='player'||identity?.role==='request'||NET.joining){alert('参加中はルームを作成できません。別タブで開いてください。');return false;}
  document.getElementById('hostEntryOverlay')?.remove();
  if(NET.pc){try{NET.pc.close()}catch(e){}}NET.pc=null;NET.dc=null;NET.remoteState=null;
- APP_ROLE='host';
- Object.entries(ORIGINAL_ACTIONS).forEach(([key,fn])=>{window[key]=fn});
- window.menu=function(){let current=load();return `<div class="entry-stage"><section class="entry-showcase" aria-label="ホストモード"><div class="entry-kicker">THE ART OF DEDUCTION</div><div class="entry-sigil" aria-hidden="true"><span>◇</span></div><h1 onclick="tapHostGesture()" title="LOGIC QUEST" style="cursor:pointer;user-select:none">LOGIC QUEST</h1><p class="entry-subtitle">HOST CONTROL</p><div class="entry-divider"></div><p class="entry-blurb">問いを見届け、推理を導く。<br>ゲームを進行する先生専用画面。</p><div class="entry-foot">GAME MASTER</div></section><section class="entry-form"><div class="form-kicker">GAME MASTER</div><h2>ホストモード</h2><p class="entry-description">ルームを作成して参加者を招待します。定員はホストを含めて40人です。</p><button class="entry-submit" onclick="createRoom()">新しいルームを作成　→</button>${current?.room?`<div class="entry-rule">または</div><button class="entry-restore-trigger" onclick="joinRole('host');if(NET.ready)netHostOpen().catch(netError)">現在のルームを開く</button>`:''}<p class="entry-connection"><span class="entry-connection-dot"></span>WebRTC優先・Firebase代替通信</p></section></div><p class="entry-legal">LOGIC QUEST ・ HOST MODE</p>`};
- // Synchronize the authoritative host state with already connected peers.
- window.createRoom=function(){state=initial();identity={role:'host',id:'host'};sessionStorage.setItem(SELF,JSON.stringify(identity));screen='game';save();if(NET.ready)netHostOpen().catch(netError)};
+ APP_ROLE='host';QUEST_HOST_MODE=mode;
+ Object.entries(ORIGINAL_ACTIONS).forEach(([key,fn])=>window[key]=fn);
+ window.menu=questHomeMenu;
+ window.createRoom=async function(){
+  if(questHostingBusy)return;
+  if(!NET.ready){showSendToast('Firebaseの接続準備中です。接続状態を確認してください。');return}
+  if(QUEST_HOST_MODE==='classroom' && !(await questTeacherVerified())){alert('先生の権限を確認できません。ログインとFirebaseの先生登録を確認してください。');return}
+  questHostingBusy=true;
+  const oldState=state,oldIdentity=identity,oldScreen=screen;
+  state=initial();state.roomMode=QUEST_HOST_MODE;
+  identity={role:'host',id:'host'};screen='game';
+  try{
+   await netHostOpen();
+   sessionStorage.setItem(SELF,JSON.stringify(identity));
+   save();
+  }catch(e){
+   netHostStopListeners();NET.roomActive=false;NET.room='';identity=oldIdentity;state=oldState;screen=oldScreen;
+   if(oldIdentity)sessionStorage.setItem(SELF,JSON.stringify(oldIdentity));else sessionStorage.removeItem(SELF);
+   alert('ルームを作成できませんでした：'+String(e?.message||e));render();
+  }finally{questHostingBusy=false}
+ };
  window.save=function(){state.serial=(state.serial||0)+1;localStorage.setItem(KEY,JSON.stringify(state));channel?.postMessage('updated');if(NET.room===state.room)netBroadcast();render()};
- identity=null;sessionStorage.removeItem(SELF);screen='home';
- ensure();render();
+ if(identity?.role!=='host'){identity=null;sessionStorage.removeItem(SELF)}
+ screen='home';ensure();render();return true;
+}
+async function questStartPublicHost(){
+ if(!NET.ready){showSendToast('通信準備中です。接続表示を確認してください。');return}
+ if(APP_ROLE==='host'&&identity?.role==='host'&&NET.roomActive&&!confirm('現在のルームを終了して、新しい一般ルームを作成しますか？'))return;
+ if(!enterHostMode('public'))return;
+ await window.createRoom();
+}
+async function questTeacherLogin(){
+ if(!NET.ready||!NET.auth){alert('Firebaseの接続準備中です');return}
+ if(identity?.role==='player'||identity?.role==='request'||NET.joining){alert('参加中のタブでは先生ログインできません。別タブを開いてください。');return}
+ const email=($('questTeacherEmail')?.value||'').trim(),password=$('questTeacherPassword')?.value||'';
+ if(!email||!password)return alert('先生のメールアドレスとパスワードを入力してください');
+ const button=$('questTeacherLoginButton');if(button){button.disabled=true;button.textContent='権限を確認しています…'}
+ try{
+  await NET.auth.signInWithEmailAndPassword(email,password);
+  NET.uid=NET.auth.currentUser.uid;
+  if(!(await questTeacherVerified()))throw Error('このアカウントには先生権限がありません。Firebaseに先生のUIDを登録してください。');
+  if(!enterHostMode('classroom'))return;
+  await window.createRoom();
+ }catch(e){
+  const msg=String(e?.message||e);
+  try{await NET.auth.signOut();await NET.auth.signInAnonymously();NET.uid=NET.auth.currentUser.uid}catch(err){netError(err)}
+  alert('先生ログインに失敗しました：'+msg);
+  if(screen==='home')render();
+ }finally{if(button?.isConnected){button.disabled=false;button.textContent='先生としてログイン・ルーム作成　→'}}
+}
+async function questTeacherLogout(){
+ if(!confirm('先生としてログアウトしますか？ 現在の授業ルームの通信は停止します。'))return;
+ netHostStopListeners();for(const p of NET.peers.values())try{p.pc?.close()}catch{};NET.peers.clear();
+ NET.room='';NET.roomActive=false;
+ try{await NET.auth.signOut();await NET.auth.signInAnonymously();NET.uid=NET.auth.currentUser.uid}
+ catch(e){netError(e)}
+ identity=null;sessionStorage.removeItem(SELF);APP_ROLE='player';state=initial();screen='home';
+ QUEST_ENTRY_TAB='join';window.menu=questHomeMenu;
+ ensure=()=>{if(NET.remoteState)state=NET.remoteState;else state=state||initial()};
+ save=()=>render();joinRole=()=>netJoin(false);resumeMember=()=>netJoin(true);
+ submitQuestion=QUEST_PLAYER_ACTIONS.submitQuestion;submitAnswer=QUEST_PLAYER_ACTIONS.submitAnswer;
+ goHome=()=>{closePlayerInfo();screen='home';render()};render();
 }
 // Client-side operations become commands. The authoritative game engine runs on the host.
 if(APP_ROLE==='player'){
  ensure=function(){if(NET.remoteState)state=NET.remoteState;else state=state||initial()};
  save=function(){render()};
- menu=function(){return `<div class="entry-stage">
- <section class="entry-showcase" aria-label="LOGIC QUEST ゲームタイトル">
-   <div class="entry-kicker">THE ART OF DEDUCTION</div>
-   <div class="entry-sigil" aria-hidden="true"><span>◇</span></div>
-   <h1 onclick="tapHostGesture()" title="LOGIC QUEST" style="cursor:pointer;user-select:none">LOGIC QUEST</h1><p class="entry-subtitle">ロジック・クエスト</p>
-   <div class="entry-divider"></div>
-   <p class="entry-blurb">一つの問いから、真実へ。<br>仲間と推理を重ね、隠された答えを導き出せ。</p>
-   <div class="entry-foot">ASK · DEDUCE · DISCOVER</div>
- </section>
- <section class="entry-form" aria-label="ルーム参加">
-   <div class="form-kicker">ENTER THE GAME</div><h2>ゲームに参加する</h2>
-   <p class="entry-description">先生から伝えられたルーム番号を入力してください。</p>
-   <label for="roomNumber">ルーム番号</label><input id="roomNumber" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="000000" value="${esc(NET.room)}">
-   <div class="entry-section"><label for="joinName">表示名</label><input id="joinName" maxlength="24" autocomplete="nickname" placeholder="名前を入力">
-   <button class="entry-submit" onclick="joinRole('player')">ルームに参加する　→</button></div>
-   <div class="entry-rule">または</div>
-   <button id="showResumeButton" class="entry-restore-trigger" aria-expanded="false" aria-controls="restoreEntry" onclick="toggleRestoreEntry()">以前の参加者として復帰する　⌄</button>
-   <div id="restoreEntry" class="restore-entry" hidden>
-     <h3>以前の参加記録に戻る</h3><p class="entry-description">前回の名前と復帰コードを入力してください。</p>
-     <label for="resumeName">以前の表示名</label><input id="resumeName" maxlength="24" placeholder="登録した名前" autocomplete="off">
-     <label for="resumeCode">復帰コード</label><input id="resumeCode" maxlength="64" placeholder="復帰コードを入力" autocomplete="off" autocapitalize="characters" spellcheck="false">
-     <button class="entry-submit" onclick="resumeMember()">元の参加者として復帰　→</button>
-   </div>
-   <p class="entry-connection"><span class="entry-connection-dot" aria-hidden="true"></span>WebRTC優先・接続できない場合はFirebaseで通信</p>
- </section>
- </div><p class="entry-legal">LOGIC QUEST ・ 個人戦 / チーム戦</p>`};
+ menu=questHomeMenu;
  joinRole=function(){netJoin(false)};
  resumeMember=function(){netJoin(true)};
  submitQuestion=function(){
@@ -1725,6 +1833,7 @@ if(APP_ROLE==='player'){
  submitAnswer=function(){if(!isMember()||state.phase!=='playing'||!entryAllowed(me())||NET.hasLocalAction||hasPendingAnswer(identity.id)||answerAttempts(identity.id)>=3)return;let text=$('sharedInput')?.value.trim();if(!text)return;if(netQueueAction('answer',{text,round:state.round})){showSendToast('正解予想を送信しています（受付確認待ち）');render()}};
  goHome=function(){closePlayerInfo();screen='home';render()};
 }
+const QUEST_PLAYER_ACTIONS={submitQuestion,submitAnswer};
 // QR招待URLの room パラメータを参加フォームに反映するだけで、本人確認や参加承認は省略しない。
 const QUEST_INVITED_ROOM=(()=>{try{const code=new URLSearchParams(location.search).get('room')||'';return /^\d{6}$/.test(code)?code:'';}catch{return '';}})();
 if(APP_ROLE==='player'&&QUEST_INVITED_ROOM){NET.room=QUEST_INVITED_ROOM;}
@@ -2009,5 +2118,12 @@ function simLabDraw(){
 }
 
 setInterval(()=>{if(APP_ROLE==='host'&&identity?.role==='host'&&state?.phase==='finished')progressRankReveal()},200);
+if(identity?.role==='host'){
+ // Reloading the host's original tab restores the owned room using session-scoped Firebase auth.
+ APP_ROLE='host';QUEST_HOST_MODE=load()?.roomMode==='classroom'?'classroom':'public';
+ Object.entries(ORIGINAL_ACTIONS).forEach(([key,fn])=>window[key]=fn);
+ window.menu=questHomeMenu;
+ window.save=function(){state.serial=(state.serial||0)+1;localStorage.setItem(KEY,JSON.stringify(state));channel?.postMessage('updated');if(NET.room===state.room)netBroadcast();render()};
+}
 if(APP_ROLE==='host'){window.addEventListener('storage',e=>{if(e.key===KEY){state=load();render()}});channel&&(channel.onmessage=()=>{state=load();render()})}setInterval(()=>{if(screen!=='game'||!state||state.phase!=='playing')return;let field=document.activeElement;if(field?.id==='sharedInput'){editDraft=field.value}ensureClock();let clock=document.querySelector('.pill:nth-child(2)');if(clock&&state.questionOpen)clock.textContent=state.answerHold?'全タイマー停止（判定待ち）':'質問残り '+questionCountdown()+'秒';let playerTimeRemaining=document.getElementById('playerTimeRemaining');if(playerTimeRemaining)playerTimeRemaining.textContent=state.answerHold?'停止中（残り'+questionCountdown()+'秒）':state.questionOpen?'残り'+questionCountdown()+'秒':'—';let hostTurnSeconds=document.getElementById('hostTurnSeconds');if(hostTurnSeconds)hostTurnSeconds.textContent=questionCountdown()+'秒';let bar=document.querySelector('.bar span');if(bar)bar.style.width=questionCountdown()/state.questionTime*100+'%';refreshQuestionSendButton();},350);ensure();if(identity&&((APP_ROLE==='host'&&identity.role==='host')||(APP_ROLE==='player'&&(identity.role==='request'||(identity.role==='player'&&me())))))screen='game';render();window.addEventListener('DOMContentLoaded',()=>netInit());
 </script></body></html>
